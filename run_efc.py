@@ -30,6 +30,7 @@ import sys
 from pathlib import Path
 
 from elm import build as _build
+from elm import compare_scalars as _compare
 from elm import io as _io
 from elm import plotting as _plotting
 from elm import predict as _predict
@@ -88,6 +89,18 @@ def parse_args(argv=None) -> argparse.Namespace:
                         "(e.g. 'lignin,carbohydrate').")
     p.add_argument("--plot-dir", type=Path, default=None,
                    help="destination root for figures (default {output-dir}/plots).")
+    p.add_argument("--compare-scalars", action="store_true",
+                   help="compare predicted EFC-lignin against ELM T_SCALAR/W_SCALAR "
+                        "(and their product) read from --run-dir; writes a comparison "
+                        "NetCDF, per-layer correlations (CSV+JSON), and Option A/B "
+                        "figures into {output-dir}/scalar_comparison.")
+    p.add_argument("--compare-only", action="store_true",
+                   help="skip Stage 1/2; only run the EFC-lignin vs scalar comparison "
+                        "from existing predictions in --output-dir (requires "
+                        "--output-dir, --run-dir, and --config for the start year).")
+    p.add_argument("--compare-dir", type=Path, default=None,
+                   help="destination for comparison outputs (default "
+                        "{output-dir}/scalar_comparison).")
     return p.parse_args(argv)
 
 
@@ -113,6 +126,29 @@ def main(argv=None) -> int:
         )
         n = sum(len(v) for v in summary.values())
         print(f"[done] plot-only: {n} figure(s) across {len(summary)} outcome(s)")
+        return 0
+
+    # --- compare-only: skip Stage 1/2; compare EFC-lignin vs ELM scalars ---
+    if args.compare_only:
+        if args.output_dir is None:
+            print("[error] --compare-only requires --output-dir pointing at an "
+                  "attempt folder with existing predictions.", file=sys.stderr)
+            return 2
+        src_dir = args.output_dir.expanduser().resolve()
+        if not src_dir.is_dir():
+            print(f"[error] --output-dir not found: {src_dir}", file=sys.stderr)
+            return 2
+        cfg = load_case_config(args.config)
+        compare_dir = (args.compare_dir.expanduser().resolve()
+                       if args.compare_dir is not None else src_dir / "scalar_comparison")
+        print(f"[info] compare-only: predictions {src_dir}; scalars {args.run_dir}; "
+              f"writing to {compare_dir}")
+        res = _compare.generate_comparison(
+            out_dir=src_dir, case_name=args.case_name, run_dir=args.run_dir,
+            start_year=cfg.trans_startyear, compare_dir=compare_dir,
+        )
+        print(f"[done] compare-only: {res['n_layers']} layer(s), "
+              f"{res['n_days']} day(s) -> {res['compare_dir']}")
         return 0
 
     cfg = load_case_config(args.config)
@@ -160,6 +196,9 @@ def main(argv=None) -> int:
         if args.plot:
             print("[warn] --plot ignored with --stage inputs (no predictions "
                   "produced to plot).", file=sys.stderr)
+        if args.compare_scalars:
+            print("[warn] --compare-scalars ignored with --stage inputs (no "
+                  "predictions produced to compare).", file=sys.stderr)
         print("[done] stage=inputs")
         return 0
 
@@ -180,6 +219,18 @@ def main(argv=None) -> int:
         )
         n = sum(len(v) for v in summary.values())
         print(f"[info] plots: {n} figure(s) across {len(summary)} outcome(s)")
+
+    if args.compare_scalars:
+        compare_dir = (args.compare_dir.expanduser().resolve()
+                       if args.compare_dir is not None
+                       else out_dir / "scalar_comparison")
+        print(f"[info] comparing EFC-lignin vs ELM scalars -> {compare_dir}")
+        res = _compare.generate_comparison(
+            out_dir=out_dir, case_name=args.case_name, run_dir=args.run_dir,
+            start_year=cfg.trans_startyear, compare_dir=compare_dir,
+        )
+        print(f"[info] scalar comparison: {res['n_layers']} layer(s), "
+              f"{res['n_days']} day(s)")
 
     print("[done] stage=all" if args.stage == "all" else "[done] stage=predict")
     return 0

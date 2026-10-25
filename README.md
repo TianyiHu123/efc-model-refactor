@@ -17,7 +17,8 @@ retained in `clm_ref/` **for reference only** and is not maintained.
 | ELM engine (`elm/`) + root caller (`run_efc.py`) | **Built & smoke-tested** (ABBY) |
 | Stage 1 — inputs (`elm/build.py` + `io`/`surface`/`features`) | **Done** |
 | Stage 2 — prediction (`elm/predict.py`, wraps the saved bundles) | **Done** |
-| Plotting (`elm/plotting.py`) | **Done** (reviewed + smoke-tested) |
+| Plotting (`elm/plotting.py`) | **Done** (10 active layers; reviewed + smoke-tested) |
+| Scalar comparison (`elm/compare_scalars.py`) | **Done** (EFC-lignin vs T/W_SCALAR; verified on ABBY) |
 | Operational Slurm run (`slurm/run_efc_single_case.slurm`) | **Verified** (ABBY) |
 | Model artifacts (`model_artifacts/cumulative70_bootstrap500/`) | **Ready** (8 bundles + manifest) |
 | CLM reference code (`clm_ref/`) | **Frozen** — do not edit |
@@ -65,6 +66,7 @@ run_efc.py                 # CLI entry point; parses arguments, drives the engin
         build.py           #   nc + cfg + surfdata + csv -> consolidated per-case feature table
         predict.py         #   apply the 8 bootstrap bundles -> per-case NetCDF predictions
         plotting.py        #   render PNG figures (EFC predictions + driver features)
+        compare_scalars.py #   EFC-lignin vs ELM T_SCALAR/W_SCALAR (active layers)
         paths.py           #   resolve/create run-location dirs (see §6)
 ```
 
@@ -116,10 +118,19 @@ daily-mean flux in gC/m^2/s (matching the trained-model feature).
 
 ---
 
-## 5. Soil layers — all `levgrnd` layers
+## 5. Soil layers — build on all `levgrnd`, analyze the active `nlevsoi`
 
-The CLM workflow hardcoded the top 5 layers. The ELM engine uses **all layers
-present in the run-dir files** (`levgrnd`, 15 layers for the verified case).
+The CLM workflow hardcoded the top 5 layers. The ELM engine builds features and
+predictions on **all `levgrnd` layers present in the run-dir files** (15 for the
+verified case). **Analysis layers (plots + scalar comparison), however, are
+truncated to the first `nlevsoi` = 10 hydrologically-active layers** — the
+layers that actually participate in decomposition (see below). The data products
+(Stage-1 parquet, Stage-2 NetCDF) still retain all 15 layers, matching raw ELM
+output; only the visualization/comparison layer restricts to 10. This is a
+single module constant (`elm/plotting.py::N_ACTIVE_LAYERS = 10`).
+
+**Why only the top 10 layers are active.** When `use_vertsoilc = .true.`, ELM's
+decomposition cascade runs on `nlevdecomp = nlevsoi` layers, not `nlevgrnd`.
 
 E3SM evidence (`components/elm/src/main/elm_varpar.F90`, lines 216–220):
 
@@ -133,9 +144,19 @@ else
 end if
 ```
 
+For the standard ELM/NEON configuration `nlevsoi = 10` and `nlevgrnd = 15`
+(confirmed in `elm_varpar`: `nlevsoi = 10`, `nlevgrnd = 15`). In
+`DecompCascadeCNMod.F90::decomp_rate_constants_cn`, `t_scalar`, `w_scalar`, and
+`decomp_k` are computed over `do j = 1, nlevdecomp`, i.e. the top 10 layers; the
+bottom 5 `levgrnd` nodes (depths ~286 cm → ~3518 cm in the verified case) are
+inactive bedrock that do not take part in soil-pool decomposition. Analyzing
+EFC predictions against decomposition therefore only makes sense on these 10
+active layers.
+
 The verified production case uses `use_vertsoilc = .true.`. Both `H2OSOI` and
 `TSOI` are written on `levgrnd` (15) in the run-dir files, so the engine builds
-features on **`levgrnd`**, with depths read from the data.
+features on **`levgrnd`**, with depths read from the data, then truncates to 10
+for analysis.
 
 - `--use-vertsoilc` is a CLI argument, **default `true`**.
 - Loud runtime check: if the loaded soil variables are single-layer
@@ -344,13 +365,13 @@ stores, per outcome, 5 summary statistics across the 500 members, each on the
 Optionally (with `--keep-bootstraps`) a full `<prefix>_bootstrap` variable on
 `(time, soil_layer, bootstrap)` retains all 500 members.
 
-> **Units of the outcomes:** the engine is unit-agnostic for the targets — it
-> reproduces whatever the trained models output (the training target scale from
-> `enzyme_meta_data_with_hydrothermal_11.csv`). The physical units of the
-> predicted enzyme-activity values **cannot be concluded from this repo's
-> code**; they are defined by the training dataset / source publication
-> (AOGS_EFC Submission3), not by the engine. Flagging this so a plotting package
-> can label axes correctly once the target units are confirmed.
+> **Units of the outcomes (confirmed):** the predicted EFC values are
+> **unitless** — each outcome is the *relative abundance* of that enzyme /
+> functional-capacity class versus all the other EFC classes. There is no
+> physical unit to attach; the engine reproduces this relative-abundance scale
+> from the trained models (`enzyme_meta_data_with_hydrothermal_11.csv`,
+> AOGS_EFC Submission3). Plotting therefore labels EFC axes
+> **"relative abundance (unitless)"**.
 
 ---
 
@@ -434,11 +455,14 @@ the existing env (matplotlib, headless `Agg`), DPI 150, no new dependencies.
 
 ```
 {plot-dir}/{outcome_slug}/
-  {outcome}_prediction_15layer.png   # EFC: 15 panels (one per layer), mean +
-                                      # median (dashed) + q025-q975 shaded band
+  {outcome}_prediction_10layer.png   # EFC: 10 panels (one per active layer),
+                                      # mean + median (dashed) + q025-q975 band
   <that outcome's driver features>    # from manifest.json features[]; shared
                                       # features are re-plotted in each folder
 ```
+
+Only the top `nlevsoi` = 10 hydrologically-active layers are plotted (see §5);
+the Stage-1/Stage-2 data products still hold all 15.
 
 **Driver-feature figures** are dispatched by how the column varies in the
 feature table (detected programmatically, not hardcoded):
@@ -446,11 +470,11 @@ feature table (detected programmatically, not hardcoded):
 | Feature kind | Example features | Figure |
 |--------------|------------------|--------|
 | static, depth-varying | `soil c (%)`, `c/n`, `sand`, `clay` | `*_profile.png` — value vs depth (log-depth, surface on top) |
-| dynamic, per-layer | `A_Y_T`, `SM`, `ST`, `SM_*_esm`, `CV_Y_T` | `*_15layer.png` — 15-panel timeseries |
+| dynamic, per-layer | `A_Y_T`, `SM`, `ST`, `SM_*_esm`, `CV_Y_T` | `*_10layer.png` — 10-panel timeseries |
 | dynamic, site-level | `NPP_daily` (identical across layers) | `*_timeseries.png` — single timeseries |
 
-- EFC y-axes are labeled **"unitless (placeholder)"** (target units unknown from
-  repo code; see §8b). Driver-feature axes use the units in §8a.
+- EFC y-axes are labeled **"relative abundance (unitless)"** (confirmed; see
+  §8b). Driver-feature axes use the units in §8a.
 - Feature units/labels follow §8a; feature→folder membership follows the
   per-outcome sets in §8c.
 
@@ -479,13 +503,101 @@ emit figures alongside the scientific outputs.
 
 ---
 
+## 8e. EFC-lignin vs ELM decomposition scalars (`elm/compare_scalars.py`)
+
+ELM regulates each soil C pool's decomposition rate by multiplicative
+environmental scalars (`DecompCascadeCNMod.F90`):
+
+```
+decomp_k = k_base * t_scalar * w_scalar * depth_scalar * o_scalar / dt
+```
+
+where `t_scalar` (temperature inhibition) and `w_scalar` (moisture/dryness
+inhibition) are the two hydrothermal controls. The project goal is to test
+whether the predicted **EFC-Lignin** abundance (the oxidative / recalcitrant-C
+degrading class) can **represent** these scalars. This module compares the
+predicted EFC-lignin to `t_scalar`, `w_scalar`, and their product
+`t_scalar × w_scalar`, **per active layer** (top `nlevsoi` = 10).
+
+**Inputs (no recompute of the scalars):** ELM already writes the scalars as
+history fields in the run directory — `T_SCALAR.nc` and `W_SCALAR.nc`, each on
+`(time, levdcmp, lndgrid)`, dimensionless (`units = 1`), at the same hourly
+cadence as the soil drivers. The module aggregates them hourly→daily mean
+(no-leap, reusing `elm/io.py` helpers), truncates to the first 10 layers, and
+aligns to the EFC prediction dates (`lignin_mean`, with `q025`/`q975` retained).
+
+Verified ABBY ranges (hourly, before aggregation): `w_scalar ∈ [0, 1]`;
+`t_scalar ∈ [0.29, 2.17]` (a Q10 term that **exceeds 1** above 25 °C — it is not
+bounded to [0,1]); `t_scalar × w_scalar ∈ [0, ~2.2]`.
+
+**Scaling / comparison strategy.** Because EFC is a unitless relative abundance
+and the scalars live on different ranges, the "can EFC represent the scalars"
+question is fundamentally a **co-variation** question. The module therefore:
+
+- Computes **per-layer Pearson and Spearman correlations** of `lignin_mean` vs
+  each of `t_scalar`, `w_scalar`, `t_scalar × w_scalar` (scale-invariant, so it
+  sidesteps the normalization ambiguity). Written to CSV + JSON and annotated on
+  the figures.
+- Renders, for each normalization option, **two separate 10-panel figures** (to
+  avoid an over-crowded single panel):
+  - a **lignin-vs-product** figure — EFC-lignin overlaid with only
+    `t_scalar × w_scalar` (the combined decomposition control), and
+  - a **scalar-components** figure — only `t_scalar` and `w_scalar` (the two
+    components), without lignin.
+- The two normalization options are:
+  - **Option A** — `lignin_mean` **min–max normalized to [0,1]**; the scalars
+    shown **native** (`w_scalar` is already in [0,1]).
+  - **Option B** — every series divided by its **own time-mean** (relative
+    anomaly, all centered on 1.0), which handles `t_scalar > 1` cleanly.
+
+Both options are produced; choose the preferred visual downstream.
+
+**Outputs** (into `{output-dir}/scalar_comparison/`, default; overridable with
+`--compare-dir`):
+
+```
+{case}_lignin_vs_scalars.nc                              # aligned daily series
+                                                    # (lignin_mean/q025/q975 +
+                                                    #  lignin_mean_minmax +
+                                                    #  t_scalar/w_scalar/tw_product)
+{case}_lignin_scalar_correlations.csv                    # per-layer x scalar r/p
+{case}_lignin_scalar_correlations.json                   # same + metadata
+{case}_lignin_vs_product_optA_minmax_10layer.png         # A: lignin vs t x w
+{case}_scalar_components_optA_native_10layer.png         # A: t_scalar, w_scalar
+{case}_lignin_vs_product_optB_meannorm_10layer.png       # B: lignin vs t x w
+{case}_scalar_components_optB_meannorm_10layer.png       # B: t_scalar, w_scalar
+```
+
+### CLI
+
+| Flag | Effect |
+|------|--------|
+| `--compare-scalars` | after Stage 2, read `T_SCALAR.nc`/`W_SCALAR.nc` from `--run-dir` and write the comparison into `{output-dir}/scalar_comparison` (no-op + warning under `--stage inputs`) |
+| `--compare-only` | skip Stage 1/2; run the comparison from existing predictions in `--output-dir` (requires `--output-dir`, `--run-dir`, and `--config` for the transient start year) |
+| `--compare-dir` | destination for comparison outputs (default `{output-dir}/scalar_comparison`) |
+
+```bash
+# compare against an existing operational attempt (no recompute)
+run_efc.py --compare-only \
+  --site ABBY --case-name ABBY_ctrlvertsoc \
+  --config  /pscratch/.../ABBY/config/ABBY_ctrlvertsoc.cfg \
+  --run-dir /pscratch/.../ABBY_ctrlvertsoc_I20TRCNPRDCTCBC/run \
+  --neon-csv-root /pscratch/sd/t/tianyihu/CTSM_Hu/neon_surffiles \
+  --output-dir .../ABBY/ABBY_ctrlvertsoc/operational/attempt2
+```
+
+`--compare-scalars` is included in `slurm/run_efc_single_case.slurm`, so
+operational runs emit the comparison alongside the predictions and figures.
+
+---
+
 ## 9. Layout (repo)
 
 ```
 efc-model-refactor/
   run_efc.py                   # root caller (CLI)
   elm/                         # engine package
-    io.py config.py surface.py features.py build.py predict.py plotting.py paths.py
+    io.py config.py surface.py features.py build.py predict.py plotting.py compare_scalars.py paths.py
   predict_with_saved_cumulative70_models.py   # Stage-2 contract reference (not maintained)
   model_artifacts/             # 8 bundles (git-ignored) + manifest.json (tracked)
   slurm/                       # example Slurm submission scripts (single case)

@@ -1,38 +1,50 @@
 # HANDOFF — current state pointer
 
-_Last updated: 2026-10-13_
+_Last updated: 2026-10-25_
 
 Durable reference lives in **README.md** (pipeline, features §8a, outputs §8b,
-key features §8c, plotting §8d) and **AGENTS.md** (operating rules). This file
-is only a pointer to current state: what is done, what is active, what is next.
+key features §8c, plotting §8d, scalar comparison §8e) and **AGENTS.md**
+(operating rules). This file is only a pointer to current state: what is done,
+what is active, what is next.
 
-## State: ready for broader use
+## State: operational on ABBY; scalar comparison added
 
-The ELM EFC engine (Stage 1 inputs + Stage 2 predict) and the plotting package
-are implemented, reviewed, and smoke-tested on `ABBY_ctrlvertsoc`.
+The ELM EFC engine (Stage 1 inputs + Stage 2 predict), the plotting package, and
+the EFC-lignin vs ELM decomposition-scalar comparison are implemented, reviewed,
+and verified on `ABBY_ctrlvertsoc` (operational attempt3).
 
 ## Done
 
 - Engine `elm/` + `run_efc.py`: cfg → run-dir `.nc` → features → Stage-1 table →
-  Stage-2 NetCDF. Verified on ABBY (2190×15, 40 vars finite).
-- First operational Slurm run succeeded (ABBY_ctrlvertsoc). Resource guidance in
-  README §6b; example script `slurm/run_efc_single_case.slurm`.
+  Stage-2 NetCDF. Verified on ABBY (2190×15, finite).
+- Operational Slurm runs succeeded (latest: job 60254282, attempt3; 21 min,
+  ~5 GB). Resource guidance in README §6b; example `slurm/run_efc_single_case.slurm`
+  (now includes `--plot --compare-scalars`).
 - Plotting `elm/plotting.py` + CLI `--plot` / `--plot-only` / `--plot-vars` /
-  `--plot-dir` (README §8d). Reviewed (APPROVED) and smoke-tested: lignin plotted
-  from the existing operational attempt into
-  `/pscratch/sd/t/tianyihu/efc-prediction/ABBY/ABBY_ctrlvertsoc/plot`.
+  `--plot-dir`. **Truncated to the top `nlevsoi` = 10 active layers** across all
+  EFC plots (`N_ACTIVE_LAYERS = 10`); data products keep all 15. Filenames use
+  `10layer`.
+- **Scalar comparison `elm/compare_scalars.py`** + CLI `--compare-scalars` /
+  `--compare-only` / `--compare-dir` (README §8e): reads run-dir
+  `T_SCALAR.nc`/`W_SCALAR.nc`, daily-means, truncates to 10 layers, aligns to
+  `lignin_mean`, writes a comparison NetCDF, per-layer Pearson/Spearman
+  correlations (CSV+JSON), and **four** 10-panel figures — a lignin-vs-product
+  figure and a t/w-components figure, each for Option A (min–max) and Option B
+  (mean-norm).
+- **EFC units confirmed unitless** (relative abundance); plot label is now
+  `"relative abundance (unitless)"` (README §8b).
 
 ## Active
 
-- None. (Plotting changes not yet committed at last update.)
+- None.
 
 ## Next / open
 
-- Confirm EFC target **units** from the training source (AOGS_EFC Submission3)
-  and replace the "unitless (placeholder)" label in `elm/plotting.py`.
 - Run additional NEON sites/cases (watch the loud `io.py` validations).
 - Optional: Slurm job array for many sites; small unit-test suite to lock the
   feature contract.
+- Known perf limit: Stage 2 is ~near-serial (~20 min/case); real speedup needs
+  process-based parallelism across layers/outcomes (README §6b).
 
 ## Conventions
 

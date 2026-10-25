@@ -79,7 +79,8 @@ cd "${REPO_ROOT}"
   --use-vertsoilc true \
   --stage all \
   --jobs "${JOBS}" \
-  --plot
+  --plot \
+  --compare-scalars
 
 echo "[slurm] done."
 
