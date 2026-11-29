@@ -47,19 +47,49 @@ The unchanged exporter at E3SM_Soil_EFC revision
 `94418dec5fddb767749c3b352190fd0836629deb` accepted that smoke file;
 its exported values and depths matched bit for bit, with identical 2,190
 noleap dates. This was a compatibility check only, not a production export.
-Focused normalization arithmetic tests pass. Importing production modules
+Three focused normalization/outcome-selection tests pass. Importing production modules
 does not import Matplotlib. The two-member smoke reference is diagnostic only
 and cannot be used as the declared production reference.
 
-Operational attempt1 has a coordinator-owned source inventory and initial
-result index. Slurm raw array `62220005` is limited to 16 concurrent member
-tasks; reference job `62220012` depends on all raw tasks succeeding; normalized
-array `62220015` depends on reference success. Each task has two Joblib
-workers, 3 GB memory, and a 30-minute limit. A postprocess dependency will
-update the index, diagnostics, and one exporter check after normalization.
-The postprocess job is `62220107`. At the 2026-11-29 11:01 UTC checkpoint,
-raw tasks 1 and 2 had completed successfully; the other 1,022 remained
-queued by Slurm. The reference and normalization products are therefore
-still pending. No subset reference has been frozen.
+## Production closeout
+
+Operational `attempt1` completed the full declared population. Slurm raw
+array `62220005`, reference job `62220012`, normalized array `62220015`, and
+postprocess job `62220107` all finished with exit code 0 (2,050 completed
+task/job records). The result index records **1,024 completed raw and 1,024
+completed normalized members**, with no failures. The reference was frozen
+after the raw array succeeded, never from a subset. Its ID is
+`ABBY-ppe2-1024-2019-2024-lignin-v1` and SHA-256 is
+`5826fff87e87956ee842a0bebbfbeb6e9344bfb7e4d47d9f919ef95e5524341e`.
+
+An independent audit reopened every product. All 1,024 raw SHA-256 hashes
+equal the frozen reference inventory, all normalized hashes equal their result
+records, identities and source paths match the original IDs, and every saved
+scalar equals `(raw_lignin_mean - lower)/(upper - lower)` **exactly**. All
+normalized values are finite and within [0,1], with no clipping. Recomputed
+per-layer extrema over all raw members match the frozen bounds exactly. All
+files have the 2,190-day noleap dates and ordered ten-layer depth metadata.
+
+`diagnostics/layer_bounds.csv` records the extrema and member/date locations;
+`member_layer_summary.csv` has 10,240 member-layer means, ranges, range ratios,
+and scalar ranges. Median member-range/common-range ratio is 0.767; the 5th
+and 95th percentiles are 0.266 and 0.921. Median normalized member-layer
+mean is 0.284 (5th and 95th percentiles 0.107 and 0.398). Thus some series
+are compressed, and deeper layers 8–10 have lower median normalized means
+(0.143, 0.182, 0.109). Only 21 of 10,240 member-layer range ratios fall
+below 0.1, so the evidence does not show compression of most member ranges
+by a few extreme members. The reference was
+not changed. `summary.png` and `representative_modes.png` provide compact
+distribution and three-member shared-vs-member-wise comparisons.
+
+An optional direct real-model all-outcome equivalence check was terminated
+before writing data on the login node. A Slurm retry was canceled while still
+pending for priority after the deterministic outcome-selection test passed;
+the complete production raw products and reference audit are unaffected.
+
+The unchanged exporter accepted production normalized g00001 and wrote its
+validation-only forcing under `validation/`. Exported values, depths, and all
+2,190 dates match the normalized source exactly. Production export for all
+members and OLMT runs remain the responsibility of the joined Phase 06C.
 
 The subsequent joined Phase 06C owns full exporter and OLMT ensemble runs.

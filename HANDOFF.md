@@ -1,17 +1,19 @@
 # HANDOFF — current state pointer
 
-_Updated 2026-11-29: ABBY PPE2 upstream campaign._ The member-specific lignin
-driver, immutable shared-reference normalization, focused arithmetic tests,
-and two-member smoke are implemented. The declared transient input inventory
-is complete (1,024/1,024). See `ABBY_PPE2_IMPLEMENTATION.md` for source and
-smoke evidence. Operational Slurm jobs 62220005 (raw), 62220012 (reference),
-62220015 (normalization), and 62220107 (postprocess) are submitted with
-afterok dependencies. At 11:01 UTC, raw 2/1,024 completed; the remainder
-were pending in Slurm. The reference is not frozen yet. Next: monitor the raw
-array, rerun only failed member tasks, freeze after all 1,024 pass,
-apply normalization, and hand products to
-the separate Phase 06C session. The older single-case state below is retained
-as historical context.
+_Updated 2026-11-29: ABBY PPE2 upstream campaign complete._ The member-specific
+lignin engine, immutable shared-reference normalization, focused tests, and
+two-member smoke are complete. All 1,024 transient members passed inventory,
+raw prediction, reference, and normalization checks under the dedicated
+`operational/attempt1` output. Slurm jobs 62220005, 62220012, 62220015,
+and 62220107 finished successfully. The reference SHA-256 is
+`5826fff87e87956ee842a0bebbfbeb6e9344bfb7e4d47d9f919ef95e5524341e`.
+Every raw and normalized file passed an independent hash and exact-arithmetic
+audit; the unchanged exporter preserved a representative production scalar.
+See `ABBY_PPE2_IMPLEMENTATION.md` and the attempt-local result index,
+reference, diagnostics, and exporter validation for evidence. Next: joined
+Phase 06C production member forcing exports, OLMT restart/EFC manifest,
+ensemble restart overrides, and paired pilot. The older single-case state
+below is retained as historical context.
 
 _Last updated: 2026-10-25_
 

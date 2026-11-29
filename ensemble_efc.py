@@ -239,6 +239,22 @@ def diagnostics(attempt: Path) -> None:
             for j in (0,4,9):
                 r=np.ptp(values[:,j]); local=(values[:,j]-values[:,j].min())/r if r>0 else np.full(len(dates),np.nan)
                 for i in range(0,len(dates),365):w.writerow([member,j+1,dates[i],shared[i,j],local[i]])
+    fig, axes = plt.subplots(3, 2, figsize=(11, 7), sharex=True, sharey=True)
+    for row, member in enumerate(('g00001', 'g00512', 'g01024')):
+        raw, norm = paths(attempt, member)
+        with xr.open_dataset(raw) as ds: values = ds.lignin_mean.values
+        with xr.open_dataset(norm) as ds: shared = ds.lignin_mean_minmax.values
+        for col, j in enumerate((0, 9)):
+            ax = axes[row, col]; series = values[:, j]
+            span = np.ptp(series)
+            local = (series - series.min()) / span if span > 0 else np.full(len(series), np.nan)
+            ax.plot(shared[:, j], lw=.7, label='shared reference')
+            ax.plot(local, lw=.7, alpha=.7, label='member min–max')
+            ax.set_title(f'{member}, layer {j+1}')
+            ax.set_ylim(-.03, 1.03)
+            if row == 0 and col == 0: ax.legend(fontsize=8)
+    for ax in axes[-1]: ax.set_xlabel('day since 2019-01-01')
+    fig.tight_layout(); fig.savefig(out/'representative_modes.png', dpi=130); plt.close(fig)
 
 
 def main() -> None:
