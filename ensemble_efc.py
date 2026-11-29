@@ -161,10 +161,15 @@ def normalized_one(attempt: Path, member: str) -> None:
     if details['sha256'] != ref['raw_sha256'][member]: raise ValueError('raw file differs from frozen reference')
     if norm.exists():
         with xr.open_dataset(norm) as ds:
+            with xr.open_dataset(raw) as source:
+                values = source.lignin_mean.values
+                expected = (values - np.asarray(ref['lower'])) / (np.asarray(ref['upper']) - np.asarray(ref['lower']))
             if (ds.attrs.get('raw_sha256') == details['sha256'] and
                 ds.attrs.get('reference_sha256') == digest and
                 ds.attrs.get('normalization_version') == VERSION and
-                np.isfinite(ds.lignin_mean_minmax.values).all()):
+                np.array_equal(ds.soil_layer.values, np.asarray(ref['soil_layer'])) and
+                np.array_equal(ds.soil_node_depth_cm.values, np.asarray(ref['soil_node_depth_cm'])) and
+                np.array_equal(ds.lignin_mean_minmax.values, expected)):
                 write_json(norm.with_suffix('.json'), {'state': 'completed', 'member_id': member,
                            'raw_sha256': details['sha256'], 'reference_sha256': digest,
                            'normalized_sha256': sha256(norm)})
@@ -183,7 +188,8 @@ def result_index(attempt: Path, members: list[str]) -> None:
         row = {'member_id': m, 'raw': str(raw), 'normalized': str(norm),
                'raw_state': 'incomplete', 'normalized_state': 'incomplete'}
         if record.exists():
-            row['raw_state'] = json.loads(record.read_text()).get('state', 'incomplete')
+            state = json.loads(record.read_text()).get('state', 'incomplete')
+            row['raw_state'] = state if state != 'completed' or raw.exists() else 'incomplete'
         if norm.exists() and norm.with_suffix('.json').exists():
             row['normalized_state'] = json.loads(norm.with_suffix('.json').read_text()).get('state', 'incomplete')
         rows.append(row)
@@ -252,7 +258,14 @@ def main() -> None:
     elif a.command == 'index': result_index(a.attempt, members)
     elif a.command == 'diagnostics': diagnostics(a.attempt)
     else:
-        for m in members: normalized_one(a.attempt, m)
+        for m in members:
+            try:
+                normalized_one(a.attempt, m)
+            except Exception as exc:
+                _, product = paths(a.attempt, m)
+                write_json(product.with_suffix('.json'), {'state': 'failed', 'member_id': m,
+                           'error': str(exc)})
+                raise
 
 
 if __name__ == '__main__': main()

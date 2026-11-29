@@ -57,5 +57,9 @@ tasks; reference job `62220012` depends on all raw tasks succeeding; normalized
 array `62220015` depends on reference success. Each task has two Joblib
 workers, 3 GB memory, and a 30-minute limit. A postprocess dependency will
 update the index, diagnostics, and one exporter check after normalization.
+The postprocess job is `62220107`. At the 2026-11-29 11:01 UTC checkpoint,
+raw tasks 1 and 2 had completed successfully; the other 1,022 remained
+queued by Slurm. The reference and normalization products are therefore
+still pending. No subset reference has been frozen.
 
 The subsequent joined Phase 06C owns full exporter and OLMT ensemble runs.

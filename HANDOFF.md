@@ -4,9 +4,12 @@ _Updated 2026-11-29: ABBY PPE2 upstream campaign._ The member-specific lignin
 driver, immutable shared-reference normalization, focused arithmetic tests,
 and two-member smoke are implemented. The declared transient input inventory
 is complete (1,024/1,024). See `ABBY_PPE2_IMPLEMENTATION.md` for source and
-smoke evidence. Next: finish the operational raw array, freeze the reference
-only after all 1,024 raw files validate, apply normalization, verify the
-unchanged exporter on a representative file, and hand upstream products to
+smoke evidence. Operational Slurm jobs 62220005 (raw), 62220012 (reference),
+62220015 (normalization), and 62220107 (postprocess) are submitted with
+afterok dependencies. At 11:01 UTC, raw 2/1,024 completed; the remainder
+were pending in Slurm. The reference is not frozen yet. Next: monitor the raw
+array, rerun only failed member tasks, freeze after all 1,024 pass,
+apply normalization, and hand products to
 the separate Phase 06C session. The older single-case state below is retained
 as historical context.
 
