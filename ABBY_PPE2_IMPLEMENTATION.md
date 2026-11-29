@@ -43,8 +43,19 @@ peak RSS 2.13 GB; g00002 took 3m00s, peak RSS 2.11 GB (two Joblib workers).
 Both raw products had 2,190 dates and ten layers; their member identities and
 file hashes differed. A two-member smoke reference produced a noleap normalized
 file whose values exactly matched direct arithmetic (maximum error 0).
+The unchanged exporter at E3SM_Soil_EFC revision
+`94418dec5fddb767749c3b352190fd0836629deb` accepted that smoke file;
+its exported values and depths matched bit for bit, with identical 2,190
+noleap dates. This was a compatibility check only, not a production export.
 Focused normalization arithmetic tests pass. Importing production modules
 does not import Matplotlib. The two-member smoke reference is diagnostic only
 and cannot be used as the declared production reference.
+
+Operational attempt1 has a coordinator-owned source inventory and initial
+result index. Slurm raw array `62220005` is limited to 16 concurrent member
+tasks; reference job `62220012` depends on all raw tasks succeeding; normalized
+array `62220015` depends on reference success. Each task has two Joblib
+workers, 3 GB memory, and a 30-minute limit. A postprocess dependency will
+update the index, diagnostics, and one exporter check after normalization.
 
 The subsequent joined Phase 06C owns full exporter and OLMT ensemble runs.

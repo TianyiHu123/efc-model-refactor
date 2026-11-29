@@ -190,9 +190,54 @@ def result_index(attempt: Path, members: list[str]) -> None:
     write_json(attempt / 'result_index.json', rows)
 
 
+def diagnostics(attempt: Path) -> None:
+    """Small saved-product summary; no T/W scalar files or RF inference."""
+    import csv
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    ref = json.loads((attempt / 'shared_reference.json').read_text())
+    out = attempt / 'diagnostics'; out.mkdir(exist_ok=True)
+    with (out / 'layer_bounds.csv').open('w', newline='') as f:
+        w = csv.writer(f); w.writerow(['soil_layer','depth_cm','lower','lower_member','lower_date',
+                                      'upper','upper_member','upper_date'])
+        for j in range(LAYERS):
+            w.writerow([j+1, ref['soil_node_depth_cm'][j], ref['lower'][j],
+                        *ref['lower_at'][j], ref['upper'][j], *ref['upper_at'][j]])
+    rows = []
+    for member in IDS:
+        raw, norm = paths(attempt, member)
+        with xr.open_dataset(raw) as ds: values = ds.lignin_mean.values
+        with xr.open_dataset(norm) as ds: scalar = ds.lignin_mean_minmax.values
+        for j in range(LAYERS):
+            member_range = float(np.ptp(values[:,j]))
+            common_range = ref['upper'][j]-ref['lower'][j]
+            rows.append([member, j+1, float(values[:,j].mean()), member_range,
+                         member_range/common_range, float(scalar[:,j].mean()),
+                         float(scalar[:,j].min()), float(scalar[:,j].max())])
+    with (out / 'member_layer_summary.csv').open('w',newline='') as f:
+        w=csv.writer(f);w.writerow(['member_id','soil_layer','raw_mean','raw_range',
+                                    'member_range_over_common_range','scalar_mean','scalar_min','scalar_max'])
+        w.writerows(rows)
+    arr=np.asarray([r[2:] for r in rows], dtype=float)
+    fig,axes=plt.subplots(1,3,figsize=(11,3))
+    for ax, k, title in zip(axes,(0,1,2),('raw member mean','raw member range','member/common range')):
+        ax.hist(arr[:,k],bins=40);ax.set_title(title)
+    fig.tight_layout();fig.savefig(out/'summary.png',dpi=130);plt.close(fig)
+    with (out/'representative_modes.csv').open('w',newline='') as f:
+        w=csv.writer(f);w.writerow(['member_id','soil_layer','date','shared_reference_minmax','member_minmax'])
+        for member in ('g00001','g00512','g01024'):
+            raw,norm=paths(attempt,member)
+            with xr.open_dataset(raw) as ds: values=ds.lignin_mean.values; dates=[str(d)[:10] for d in ds.time.values]
+            with xr.open_dataset(norm) as ds: shared=ds.lignin_mean_minmax.values
+            for j in (0,4,9):
+                r=np.ptp(values[:,j]); local=(values[:,j]-values[:,j].min())/r if r>0 else np.full(len(dates),np.nan)
+                for i in range(0,len(dates),365):w.writerow([member,j+1,dates[i],shared[i,j],local[i]])
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument('command', choices=['inventory', 'raw', 'freeze', 'normalize', 'index'])
+    p.add_argument('command', choices=['inventory', 'raw', 'freeze', 'normalize', 'index', 'diagnostics'])
     p.add_argument('--attempt', type=Path, required=True)
     p.add_argument('--members', default='all', help='all or comma-separated original IDs')
     p.add_argument('--jobs', type=int, default=1)
@@ -205,6 +250,7 @@ def main() -> None:
         for m in members: raw_one(a.attempt, m, a.jobs)
     elif a.command == 'freeze': freeze(a.attempt, members)
     elif a.command == 'index': result_index(a.attempt, members)
+    elif a.command == 'diagnostics': diagnostics(a.attempt)
     else:
         for m in members: normalized_one(a.attempt, m)
 
