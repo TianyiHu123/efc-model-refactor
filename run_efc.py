@@ -30,9 +30,7 @@ import sys
 from pathlib import Path
 
 from elm import build as _build
-from elm import compare_scalars as _compare
 from elm import io as _io
-from elm import plotting as _plotting
 from elm import predict as _predict
 from elm import surface as _surface
 from elm.config import load_case_config
@@ -74,8 +72,15 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--keep-bootstraps", action="store_true",
                    help="retain full 500-member bootstrap dimension in the NetCDF")
     p.add_argument("--jobs", type=int, default=1,
-                   help="threads per RandomForest for Stage-2 predict (parallelism); "
+                   help="parallel bootstrap-model predictions (each RF uses one thread); "
                         "use the number of allocated cores on a compute node")
+    p.add_argument("--outcomes", default="all",
+                   help="all (default) or comma-separated trained outcome names")
+    p.add_argument("--member-id", default="", help="original ensemble member ID")
+    p.add_argument("--active-layers", type=int, default=None,
+                   help="predict only the first N validated soil layers")
+    p.add_argument("--no-features", action="store_true",
+                   help="do not retain the Stage-1 table (prediction still builds it)")
     p.add_argument("--no-csv", action="store_true", help="skip CSV copy of the table")
     p.add_argument("--plot", action="store_true",
                    help="after the run, render PNG figures (EFC predictions + "
@@ -101,6 +106,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--compare-dir", type=Path, default=None,
                    help="destination for comparison outputs (default "
                         "{output-dir}/scalar_comparison).")
+    p.add_argument("--normalized-file", type=Path, default=None,
+                   help="saved normalized lignin product to show in scalar diagnostics")
     return p.parse_args(argv)
 
 
@@ -109,6 +116,7 @@ def main(argv=None) -> int:
 
     # --- plot-only: skip Stage 1/2; render from existing products ---
     if args.plot_only:
+        from elm import plotting as _plotting
         if args.output_dir is None:
             print("[error] --plot-only requires --output-dir pointing at an "
                   "attempt folder with existing outputs.", file=sys.stderr)
@@ -130,6 +138,7 @@ def main(argv=None) -> int:
 
     # --- compare-only: skip Stage 1/2; compare EFC-lignin vs ELM scalars ---
     if args.compare_only:
+        from elm import compare_scalars as _compare
         if args.output_dir is None:
             print("[error] --compare-only requires --output-dir pointing at an "
                   "attempt folder with existing predictions.", file=sys.stderr)
@@ -146,6 +155,7 @@ def main(argv=None) -> int:
         res = _compare.generate_comparison(
             out_dir=src_dir, case_name=args.case_name, run_dir=args.run_dir,
             start_year=cfg.trans_startyear, compare_dir=compare_dir,
+            normalized_path=args.normalized_file,
         )
         print(f"[done] compare-only: {res['n_layers']} layer(s), "
               f"{res['n_days']} day(s) -> {res['compare_dir']}")
@@ -181,9 +191,9 @@ def main(argv=None) -> int:
     model_features = sorted({f for b in manifest["bundles"] for f in b["features"]})
     _build.validate_model_features(master, model_features)
 
-    written = _build.write_feature_table(
-        master, out_dir, args.case_name, write_csv=not args.no_csv
-    )
+    written = (_build.write_feature_table(master, out_dir, args.case_name,
+                                         write_csv=not args.no_csv)
+               if not args.no_features else {})
     provenance = _build.build_provenance(
         cfg, daily, soil, args.run_dir, neon_csv, args.compset, master
     )
@@ -203,13 +213,31 @@ def main(argv=None) -> int:
         return 0
 
     # --- Stage 2: predict ---
+    if args.active_layers is not None:
+        ids = sorted(master.soil_layer.unique())
+        if args.active_layers < 1 or args.active_layers > len(ids) or ids[:args.active_layers] != list(range(1, args.active_layers + 1)):
+            raise ValueError("invalid active layer selection")
+        master = master.loc[master.soil_layer.isin(ids[:args.active_layers])]
     nc_path = _predict.predict_case(
         master, MODEL_DIR, out_dir, args.case_name, cfg.site, args.compset,
         keep_bootstraps=args.keep_bootstraps, n_jobs=args.jobs,
+        selected_outcomes=args.outcomes,
     )
     print(f"[info] wrote predictions: {nc_path}")
+    if args.member_id:
+        import hashlib
+        import xarray as xr
+        with xr.open_dataset(nc_path) as saved:
+            ds = saved.load()
+        ds.attrs.update(member_id=args.member_id, control_case=cfg.case_name,
+                        source_run_dir=str(args.run_dir.resolve()),
+                        source_config=str(args.config.resolve()),
+                        model_manifest_sha256=hashlib.sha256((MODEL_DIR / "manifest.json").read_bytes()).hexdigest(),
+                        predictor_bundle=str(MODEL_DIR / "cumulative70_lignin_bootstrap500.joblib"))
+        ds.to_netcdf(nc_path)
 
     if args.plot:
+        from elm import plotting as _plotting
         plot_dir = (args.plot_dir.expanduser().resolve()
                     if args.plot_dir is not None else out_dir / "plots")
         print(f"[info] rendering figures to {plot_dir}")
@@ -221,6 +249,7 @@ def main(argv=None) -> int:
         print(f"[info] plots: {n} figure(s) across {len(summary)} outcome(s)")
 
     if args.compare_scalars:
+        from elm import compare_scalars as _compare
         compare_dir = (args.compare_dir.expanduser().resolve()
                        if args.compare_dir is not None
                        else out_dir / "scalar_comparison")
@@ -228,6 +257,7 @@ def main(argv=None) -> int:
         res = _compare.generate_comparison(
             out_dir=out_dir, case_name=args.case_name, run_dir=args.run_dir,
             start_year=cfg.trans_startyear, compare_dir=compare_dir,
+            normalized_path=args.normalized_file,
         )
         print(f"[info] scalar comparison: {res['n_layers']} layer(s), "
               f"{res['n_days']} day(s)")

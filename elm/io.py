@@ -139,7 +139,19 @@ def read_case(run_dir: str | Path, start_year: int, use_vertsoilc: bool) -> Dail
         if int(tsoi.sizes.get("levgrnd", 0)) != nlayer:
             raise ValueError("H2OSOI and TSOI have different levgrnd sizes")
 
+        for other, name in ((tsoi, "TSOI"), (npp_ds, "NPP")):
+            if not np.array_equal(h2o["time"].values, other["time"].values):
+                raise ValueError(f"H2OSOI and {name} time axes differ")
+            if h2o["time"].attrs.get("calendar") != other["time"].attrs.get("calendar"):
+                raise ValueError(f"H2OSOI and {name} calendars differ")
+        if not np.array_equal(h2o["levgrnd"].values, tsoi["levgrnd"].values):
+            raise ValueError("H2OSOI and TSOI levgrnd coordinates differ")
+        if h2o["levgrnd"].attrs.get("units") != "m":
+            raise ValueError("levgrnd depth units must be m")
+
         depths_cm = np.asarray(h2o["levgrnd"].values, dtype=float) * 100.0
+        if not np.isfinite(depths_cm).all() or not np.all(np.diff(depths_cm) > 0):
+            raise ValueError("levgrnd depths must be finite and ordered")
 
         # Validate the time reference against the caller's start_year (M1).
         epoch_year, epoch_month, epoch_day, calendar = _parse_time_reference(

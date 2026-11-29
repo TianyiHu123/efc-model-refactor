@@ -538,19 +538,15 @@ question is fundamentally a **co-variation** question. The module therefore:
   each of `t_scalar`, `w_scalar`, `t_scalar × w_scalar` (scale-invariant, so it
   sidesteps the normalization ambiguity). Written to CSV + JSON and annotated on
   the figures.
-- Renders, for each normalization option, **two separate 10-panel figures** (to
+- Renders **two separate 10-panel figures** (to
   avoid an over-crowded single panel):
   - a **lignin-vs-product** figure — EFC-lignin overlaid with only
     `t_scalar × w_scalar` (the combined decomposition control), and
   - a **scalar-components** figure — only `t_scalar` and `w_scalar` (the two
     components), without lignin.
-- The two normalization options are:
-  - **Option A** — `lignin_mean` **min–max normalized to [0,1]**; the scalars
-    shown **native** (`w_scalar` is already in [0,1]).
-  - **Option B** — every series divided by its **own time-mean** (relative
-    anomaly, all centered on 1.0), which handles `t_scalar > 1` cleanly.
-
-Both options are produced; choose the preferred visual downstream.
+- The lignin scalar comes from `--normalized-file` when supplied. For legacy
+  single-case comparison, the numerical Option A member-wise min–max is
+  computed over the full saved prediction period; the ELM scalars remain native.
 
 **Outputs** (into `{output-dir}/scalar_comparison/`, default; overridable with
 `--compare-dir`):
@@ -564,8 +560,6 @@ Both options are produced; choose the preferred visual downstream.
 {case}_lignin_scalar_correlations.json                   # same + metadata
 {case}_lignin_vs_product_optA_minmax_10layer.png         # A: lignin vs t x w
 {case}_scalar_components_optA_native_10layer.png         # A: t_scalar, w_scalar
-{case}_lignin_vs_product_optB_meannorm_10layer.png       # B: lignin vs t x w
-{case}_scalar_components_optB_meannorm_10layer.png       # B: t_scalar, w_scalar
 ```
 
 ### CLI
@@ -627,3 +621,37 @@ Has xarray, scikit-learn, joblib, pandas, numpy, scipy. (The old CLM README's
   small `manifest.json`, and docs are tracked.
 - The ELM engine is developed fresh in `elm/` + `run_efc.py`; `clm_ref/` is
   read-only reference with intentionally broken embedded paths.
+# ABBY PPE2 lignin ensemble (upstream Phase 06C preparation)
+
+`ensemble_efc.py` coordinates member-specific predictions and a frozen shared
+reference. The source member IDs are `g00001`–`g01024` from the original
+transient run directories; `g00001` corresponds to row 1 of the supplied
+Sobol design. The ABBY configuration starts in 2018, providing 365 antecedent
+days. The prediction and reference period is 2019-01-01 through 2024-12-31
+on a noleap calendar, with the first ten validated `levgrnd` layers.
+
+Run `inventory`, then `raw` on explicit members, `freeze` on all 1,024 only
+after every raw product passes validation, and `normalize` on explicit members.
+The coordinator receives one externally allocated attempt directory under
+`/pscratch/sd/t/tianyihu/efc-prediction/ABBY/ABBY_ppe2_lignin_ensemble/`.
+An array task receives one original member ID, independent of its execution
+order. `slurm/ensemble_efc.slurm` is an example for the attempt-local script.
+
+Raw products contain the unchanged bootstrap-model mean and summary statistics
+for lignin. `--outcomes Lignin --active-layers 10 --no-features --no-csv`
+avoids other outcomes, retained feature tables, and plots. Stage 1 still runs
+for each raw member. `--jobs` parallelizes predictions across saved bootstrap
+models using Joblib threads; every RandomForest estimator predicts with one
+thread. Normalization reads raw NetCDF only and never runs Stage 1 or RF.
+
+`shared-reference-minmax` uses the per-layer minimum and maximum of raw
+`lignin_mean` across the declared members and reference dates. The JSON
+reference records member raw SHA-256 identities, bounds, locations, depths,
+calendar, and implementation version; it is immutable. Normalized files have
+`lignin_mean_minmax(time, soil_layer)` and exporter-compatible `site`,
+`control_case`, `normalization`, and `normalization_period` attributes, plus
+`member_id`, `reference_id`, `reference_sha256`, and `raw_sha256`. The separate
+`member-minmax` mode remains available in `elm.normalize` for reproduction.
+The scalar-comparison diagnostic can read a saved normalized product with
+`--normalized-file`; its selected time window does not change the scalar.
+Option B mean-normalized plots are no longer generated.

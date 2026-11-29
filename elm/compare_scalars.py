@@ -13,7 +13,7 @@ whether a predicted EFC abundance (here the **Lignin** / oxidative class, which
 degrades recalcitrant C) can *represent* these scalars. Because the predicted
 EFC is unitless (a relative abundance) and the scalars are dimensionless
 (``w_scalar`` in [0,1]; ``t_scalar`` a Q10 term that can exceed 1), we compare
-their **co-variation** and provide two normalized visual overlays.
+their **co-variation** and provide a normalized visual overlay.
 
 What this module does (per the top ``N_ACTIVE_LAYERS`` active ``nlevsoi`` layers):
 
@@ -26,11 +26,7 @@ What this module does (per the top ``N_ACTIVE_LAYERS`` active ``nlevsoi`` layers
 4. Compute per-layer Pearson and Spearman correlations of ``lignin_mean``
    against each of ``t_scalar``, ``w_scalar``, ``t_scalar*w_scalar``.
 5. Write a comparison NetCDF (aligned daily series), a correlation CSV + JSON,
-   and two figure sets:
-     * Option A - ``lignin_mean`` min-max normalized to [0,1], overlaid on the
-       native scalars (``w_scalar`` already in [0,1]).
-     * Option B - every series divided by its own time-mean (relative anomaly),
-       which handles ``t_scalar`` values above 1 cleanly.
+   and one figure set using the saved normalized lignin scalar where supplied.
 
 Only the first ``N_ACTIVE_LAYERS`` layers are used (the hydrologically active
 ``nlevsoi`` layers that participate in decomposition); deeper ``levgrnd`` nodes
@@ -156,6 +152,7 @@ class Aligned:
     layers: np.ndarray             # (nlayer,) soil_layer ids
     depths_cm: np.ndarray          # (nlayer,)
     lignin_mean: np.ndarray        # (ntime, nlayer)
+    lignin_normalized: np.ndarray
     lignin_q025: np.ndarray
     lignin_q975: np.ndarray
     t_scalar: np.ndarray
@@ -192,6 +189,8 @@ def align(pred_ds: xr.Dataset, scalars: ScalarDaily) -> Aligned:
         layers=np.asarray(ds["soil_layer"].values)[:nlayer],
         depths_cm=np.asarray(ds["soil_node_depth_cm"].values)[:nlayer],
         lignin_mean=np.asarray(ds["lignin_mean"].values)[pred_pos, :],
+        lignin_normalized=np.column_stack([_minmax(np.asarray(ds["lignin_mean"].values)[:, i])[pred_pos]
+                                            for i in range(nlayer)]),
         lignin_q025=np.asarray(ds["lignin_q025"].values)[pred_pos, :],
         lignin_q975=np.asarray(ds["lignin_q975"].values)[pred_pos, :],
         t_scalar=scalars.t_scalar[scal_pos, :nlayer],
@@ -243,13 +242,6 @@ def _minmax(x: np.ndarray) -> np.ndarray:
     return (x - lo) / (hi - lo)
 
 
-def _mean_norm(x: np.ndarray) -> np.ndarray:
-    mu = np.nanmean(x)
-    if not np.isfinite(mu) or mu == 0:
-        return np.full_like(x, np.nan)
-    return x / mu
-
-
 # ---------------------------------------------------------------------------
 # Figures
 # ---------------------------------------------------------------------------
@@ -294,7 +286,7 @@ def plot_a_lignin_vs_product(al: Aligned, corr: pd.DataFrame, out_path: Path) ->
     fig, axes = _panel_grid(len(al.layers))
     for li in range(len(al.layers)):
         ax = axes[li]
-        ax.plot(times, _minmax(al.lignin_mean[:, li]), color="tab:blue", lw=1.1,
+        ax.plot(times, al.lignin_normalized[:, li], color="tab:blue", lw=1.1,
                 label="EFC-lignin (min-max)")
         ax.plot(times, al.tw[:, li], color="tab:green", lw=0.9, alpha=0.85,
                 label="t_scalar x w_scalar")
@@ -332,53 +324,6 @@ def plot_a_components(al: Aligned, corr: pd.DataFrame, out_path: Path) -> None:
               out_path)
 
 
-# --- Option B: each series / own time-mean ---------------------------------
-def plot_b_lignin_vs_product(al: Aligned, corr: pd.DataFrame, out_path: Path) -> None:
-    """Option B, simplified: lignin and t_scalar x w_scalar each / own time-mean."""
-    times = al.dates
-    fig, axes = _panel_grid(len(al.layers))
-    for li in range(len(al.layers)):
-        ax = axes[li]
-        ax.axhline(1.0, color="0.7", lw=0.6, ls=":")
-        ax.plot(times, _mean_norm(al.lignin_mean[:, li]), color="tab:blue", lw=1.1,
-                label="EFC-lignin / mean")
-        ax.plot(times, _mean_norm(al.tw[:, li]), color="tab:green", lw=0.9,
-                alpha=0.85, label="(t x w) / mean")
-        ax.set_ylabel("ratio to mean", fontsize=7)
-        ax.tick_params(labelsize=7)
-        layer = int(al.layers[li])
-        _annotate(ax, f"{_layer_label(al, li)}\nr(txw)={_r_str(corr, layer, 'tw_product')}")
-        if li == 0:
-            ax.legend(loc="upper left", fontsize=7, ncol=2, framealpha=0.85)
-    _finalize(fig, axes,
-              "EFC-lignin vs t_scalar x w_scalar (each / own time-mean) by layer",
-              out_path)
-
-
-def plot_b_components(al: Aligned, corr: pd.DataFrame, out_path: Path) -> None:
-    """Option B companion: t_scalar and w_scalar each / own time-mean."""
-    times = al.dates
-    fig, axes = _panel_grid(len(al.layers))
-    for li in range(len(al.layers)):
-        ax = axes[li]
-        ax.axhline(1.0, color="0.7", lw=0.6, ls=":")
-        ax.plot(times, _mean_norm(al.t_scalar[:, li]), color="tab:red", lw=0.9,
-                alpha=0.85, label="t_scalar / mean")
-        ax.plot(times, _mean_norm(al.w_scalar[:, li]), color="tab:cyan", lw=0.9,
-                alpha=0.85, label="w_scalar / mean")
-        ax.set_ylabel("ratio to mean", fontsize=7)
-        ax.tick_params(labelsize=7)
-        layer = int(al.layers[li])
-        _annotate(ax, f"{_layer_label(al, li)}\n"
-                      f"r(t)={_r_str(corr, layer, 't_scalar')} "
-                      f"r(w)={_r_str(corr, layer, 'w_scalar')}")
-        if li == 0:
-            ax.legend(loc="upper left", fontsize=7, ncol=2, framealpha=0.85)
-    _finalize(fig, axes,
-              "ELM scalar components (t_scalar, w_scalar) each / own time-mean by layer",
-              out_path)
-
-
 # ---------------------------------------------------------------------------
 # NetCDF writer
 # ---------------------------------------------------------------------------
@@ -388,9 +333,7 @@ def write_comparison_nc(al: Aligned, out_path: Path, case_name: str, run_dir: st
             lignin_mean=(("time", "soil_layer"), al.lignin_mean),
             lignin_q025=(("time", "soil_layer"), al.lignin_q025),
             lignin_q975=(("time", "soil_layer"), al.lignin_q975),
-            lignin_mean_minmax=(("time", "soil_layer"),
-                                np.column_stack([_minmax(al.lignin_mean[:, i])
-                                                 for i in range(len(al.layers))])),
+            lignin_mean_minmax=(("time", "soil_layer"), al.lignin_normalized),
             t_scalar=(("time", "soil_layer"), al.t_scalar),
             w_scalar=(("time", "soil_layer"), al.w_scalar),
             tw_product=(("time", "soil_layer"), al.tw),
@@ -425,12 +368,13 @@ def generate_comparison(
     run_dir: str | Path,
     start_year: int,
     compare_dir: str | Path | None = None,
+    normalized_path: str | Path | None = None,
 ) -> dict:
     """Run the full EFC-lignin vs scalar comparison for one case attempt.
 
     Reads ``{case}_EFC_predictions.nc`` from ``out_dir`` and T_SCALAR/W_SCALAR
     from ``run_dir``; writes a comparison NetCDF, correlation CSV+JSON, and the
-    Option A / Option B figures into ``compare_dir`` (default
+    comparison figures into ``compare_dir`` (default
     ``{out_dir}/scalar_comparison``). Returns a summary dict.
     """
     out_dir = Path(out_dir)
@@ -447,6 +391,15 @@ def generate_comparison(
         if "lignin_mean" not in pred_ds.data_vars:
             raise KeyError("predictions NetCDF has no 'lignin_mean' variable")
         al = align(pred_ds, scalars)
+    if normalized_path is not None:
+        with xr.open_dataset(normalized_path) as normalized:
+            if not np.array_equal(normalized.soil_layer.values[:len(al.layers)], al.layers):
+                raise ValueError("normalized layer IDs do not match predictions")
+            dates = pd.DatetimeIndex([str(x)[:10] for x in normalized.time.values])
+            positions = dates.get_indexer(al.dates)
+            if (positions < 0).any():
+                raise ValueError("normalized product lacks comparison dates")
+            al.lignin_normalized = np.asarray(normalized.lignin_mean_minmax.values)[positions, :len(al.layers)]
 
     corr = correlations(al)
 
@@ -455,8 +408,6 @@ def generate_comparison(
     json_out = compare_dir / f"{case_name}_lignin_scalar_correlations.json"
     fig_a_lig = compare_dir / f"{case_name}_lignin_vs_product_optA_minmax_10layer.png"
     fig_a_cmp = compare_dir / f"{case_name}_scalar_components_optA_native_10layer.png"
-    fig_b_lig = compare_dir / f"{case_name}_lignin_vs_product_optB_meannorm_10layer.png"
-    fig_b_cmp = compare_dir / f"{case_name}_scalar_components_optB_meannorm_10layer.png"
 
     write_comparison_nc(al, nc_out, case_name, str(run_dir))
     corr.to_csv(csv_out, index=False)
@@ -471,10 +422,7 @@ def generate_comparison(
     }, indent=2))
     plot_a_lignin_vs_product(al, corr, fig_a_lig)
     plot_a_components(al, corr, fig_a_cmp)
-    plot_b_lignin_vs_product(al, corr, fig_b_lig)
-    plot_b_components(al, corr, fig_b_cmp)
-
-    figures = [fig_a_lig, fig_a_cmp, fig_b_lig, fig_b_cmp]
+    figures = [fig_a_lig, fig_a_cmp]
     print(f"[compare] wrote: {nc_out.name}, {csv_out.name}, {json_out.name}, "
           + ", ".join(f.name for f in figures))
     return {

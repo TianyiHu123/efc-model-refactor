@@ -37,6 +37,7 @@ def predict_case(
     compset: str,
     keep_bootstraps: bool = False,
     n_jobs: int = 1,
+    selected_outcomes: str = "all",
 ) -> str:
     """Run all 8 bundles over the feature table; write a per-case NetCDF.
 
@@ -67,7 +68,13 @@ def predict_case(
     data_vars: dict[str, tuple] = {}
     bootstrap_members = None
 
-    for outcome in manifest["outcomes"]:
+    outcomes = manifest["outcomes"] if selected_outcomes == "all" else [
+        x.strip() for x in selected_outcomes.split(",") if x.strip()]
+    known = {_slug(x): x for x in manifest["outcomes"]}
+    if not outcomes or any(_slug(x) not in known for x in outcomes):
+        raise ValueError(f"Unknown outcomes {outcomes}; expected {list(known)}")
+    outcomes = [known[_slug(x)] for x in outcomes]
+    for outcome in outcomes:
         prefix = _slug(outcome)
         bundle = joblib.load(model_dir / f"cumulative70_{prefix}_bootstrap500.joblib")
         feats = bundle["features"]
@@ -139,7 +146,7 @@ def predict_case(
         "case_name": case_name,
         "compset": compset,
         "bootstrap_models_per_outcome": int(manifest["bootstrap_models_per_outcome"]),
-        "outcomes": ", ".join(manifest["outcomes"]),
+        "outcomes": ", ".join(outcomes),
         "summary_stats": ", ".join(SUMMARY_STATS),
     })
     ds["soil_node_depth_cm"].attrs["units"] = "cm"

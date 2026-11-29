@@ -10,7 +10,7 @@
 # to the engine via --output-dir.
 #
 # Stage 2 (prediction) is CPU-bound and embarrassingly parallel; --jobs sets the
-# RandomForest thread count to the cores allocated here. Operational runs must
+# Joblib bootstrap-model workers to the cores allocated here. Operational runs must
 # go through Slurm (not the login node). One case per job; use a job array for
 # many sites (not included here).
 #
@@ -58,7 +58,7 @@ COMPSET="${COMPSET:-I20TRCNPRDCTCBC}"
 readonly OUTPUT_DIR="${OUTPUT_DIR:-$SLURM_SUBMIT_DIR}"
 
 # Slurm counts hyperthreads as "cpus"; Perlmutter CPU has 2 per physical core.
-# Align RandomForest threads to PHYSICAL cores (cpus-per-task=4 -> 2 cores).
+# Align bootstrap-model workers to PHYSICAL cores (cpus-per-task=4 -> 2 cores).
 readonly HT="${SLURM_CPUS_PER_TASK:-2}"
 readonly JOBS=$(( HT / 2 > 0 ? HT / 2 : 1 ))
 

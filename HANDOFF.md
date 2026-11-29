@@ -1,5 +1,15 @@
 # HANDOFF — current state pointer
 
+_Updated 2026-11-29: ABBY PPE2 upstream campaign._ The member-specific lignin
+driver, immutable shared-reference normalization, focused arithmetic tests,
+and two-member smoke are implemented. The declared transient input inventory
+is complete (1,024/1,024). See `ABBY_PPE2_IMPLEMENTATION.md` for source and
+smoke evidence. Next: finish the operational raw array, freeze the reference
+only after all 1,024 raw files validate, apply normalization, verify the
+unchanged exporter on a representative file, and hand upstream products to
+the separate Phase 06C session. The older single-case state below is retained
+as historical context.
+
 _Last updated: 2026-10-25_
 
 Durable reference lives in **README.md** (pipeline, features §8a, outputs §8b,
