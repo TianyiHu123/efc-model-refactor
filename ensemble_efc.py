@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""ABBY PPE2 two-pass coordinator; workers receive explicit member IDs."""
+"""Configuration-driven, two-pass EFC ensemble coordinator."""
 from __future__ import annotations
 
 import argparse
@@ -10,18 +10,15 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import xarray as xr
 
+from elm.campaign import Campaign, load_campaign
+from elm.config import load_case_config
+from elm.io import _EXPECTED_UNITS, _day_index, _noleap_dates, _parse_time_reference, _validate_daily_grid
 from elm.normalize import VERSION, apply, sha256, validate_raw
 
 ROOT = Path(__file__).resolve().parent
-SOURCE = Path('/pscratch/sd/t/tianyihu/E3SM_out/SOIL_project/NEON_ppe2_vertc/ABBY')
-RUNS = SOURCE / 'UQ/ABBY_ppe2_vertc_I20TRCNPRDCTCBC'
-CONFIG = SOURCE / 'config/ABBY_ppe2_vertc.cfg'
-OUTPUT = Path('/pscratch/sd/t/tianyihu/efc-prediction/ABBY/ABBY_ppe2_lignin_ensemble')
-PYTHON = '/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python'
-IDS = [f'g{i:05d}' for i in range(1, 1025)]
-START, END, LAYERS = '2019-01-01', '2024-12-31', 10
 
 
 def write_json(path: Path, value: object) -> None:
@@ -35,8 +32,8 @@ def paths(attempt: Path, member: str) -> tuple[Path, Path]:
     return attempt / 'raw' / member / 'lignin.nc', attempt / 'normalized' / member / 'lignin.nc'
 
 
-def identity(member: str) -> dict:
-    run = RUNS / member
+def identity(campaign: Campaign, member: str) -> dict:
+    run = campaign.run_dir(member)
     files = [run / f'{x}.nc' for x in ('H2OSOI', 'TSOI', 'NPP')]
     if not all(f.is_file() for f in files):
         raise FileNotFoundError(str([str(f) for f in files if not f.is_file()]))
@@ -44,69 +41,79 @@ def identity(member: str) -> dict:
     bundle = manifest.parent / 'cumulative70_lignin_bootstrap500.joblib'
     return {'member_id': member, 'run_dir': str(run), 'source_files':
             {f.name: [f.stat().st_size, f.stat().st_mtime_ns] for f in files},
-            'config_sha256': sha256(CONFIG), 'manifest_sha256': sha256(manifest),
+            'config_sha256': sha256(campaign.elm_config), 'manifest_sha256': sha256(manifest),
             'lignin_bundle': [bundle.stat().st_size, bundle.stat().st_mtime_ns],
-            'outcomes': 'Lignin', 'period': [START, END], 'layers': LAYERS}
+            'outcomes': 'Lignin', 'period': [campaign.start, campaign.end], 'layers': campaign.layers}
 
 
-def inventory(attempt: Path, members: list[str]) -> None:
+def inventory(campaign: Campaign, attempt: Path, members: list[str]) -> None:
     rows = []
     reference_depths = None
+    source_year = load_case_config(campaign.elm_config).trans_startyear
     for member in members:
         raw, norm = paths(attempt, member)
-        row = {'member_id': member, 'source_run_dir': str(RUNS / member),
-               'source_configuration': str(CONFIG), 'raw_product': str(raw),
+        run = campaign.run_dir(member)
+        row = {'member_id': member, 'source_run_dir': str(run),
+               'source_configuration': str(campaign.elm_config), 'raw_product': str(raw),
                'normalized_product': str(norm), 'status': 'unprocessed',
-               'coverage': f'{START}/{END}'}
-        row['status'] = 'inputs_present' if all((RUNS / member / f'{x}.nc').is_file()
+               'coverage': ''}
+        row['status'] = 'inputs_present' if all((run / f'{x}.nc').is_file()
                                                   for x in ('H2OSOI', 'TSOI', 'NPP')) else 'inputs_missing'
         if row['status'] == 'inputs_present':
             try:
                 axes = []
-                for name, units in (('H2OSOI', 'mm3/mm3'), ('TSOI', 'K'), ('NPP', 'gC/m^2/s')):
-                    with xr.open_dataset(RUNS / member / f'{name}.nc', decode_times=False) as ds:
-                        if ds[name].attrs.get('units') != units or ds.time.attrs.get('calendar') != 'noleap':
+                for name in ('H2OSOI', 'TSOI', 'NPP'):
+                    with xr.open_dataset(run / f'{name}.nc', decode_times=False) as ds:
+                        if ds[name].attrs.get('units') not in _EXPECTED_UNITS[name] or ds.time.attrs.get('calendar') not in ('noleap', '365_day'):
                             raise ValueError(f'{name}: units/calendar mismatch')
-                        if ds.time.attrs.get('units', '').split('since ')[-1][:10] != '2018-01-01':
-                            raise ValueError(f'{name}: unexpected time origin')
-                        axes.append((len(ds.time), float(ds.time.values[0]), float(ds.time.values[-1])))
+                        epoch, month, day, _ = _parse_time_reference(ds.time.attrs)
+                        if (epoch, month, day) != (source_year, 1, 1):
+                            raise ValueError(f'{name}: time origin differs from ELM config Jan 1')
+                        values = np.asarray(ds.time.values, dtype=float)
+                        day_index = _day_index(values)
+                        _validate_daily_grid(day_index, steps_per_day_expected=24)
+                        axes.append(values)
                         if name != 'NPP':
                             z = np.asarray(ds.levgrnd.values)
-                            if ds.levgrnd.attrs.get('units') != 'm' or len(z) < LAYERS or not np.all(np.diff(z) > 0):
+                            if ds.levgrnd.attrs.get('units') != 'm' or len(z) < campaign.layers or not np.all(np.diff(z) > 0):
                                 raise ValueError(f'{name}: invalid levgrnd')
                             if reference_depths is None: reference_depths = z
                             if not np.array_equal(reference_depths, z): raise ValueError(f'{name}: depth mismatch')
-                if len(set(axes)) != 1 or axes[0] != (61320, 0.0, axes[0][2]) or abs(axes[0][2] - 2554.9583) > .001:
+                if not all(np.array_equal(axes[0], axis) for axis in axes[1:]):
                     raise ValueError('driver time coverage mismatch')
-                row['coverage'] = f'2018-01-01/2024-12-31; 24 hourly samples/day; {axes[0][0]} samples'
+                dates = _noleap_dates(source_year, len(axes[0]) // 24)
+                if len(dates) <= 365 or dates[365] > pd.Timestamp(campaign.start) or dates[-1] < pd.Timestamp(campaign.end):
+                    raise ValueError('source does not cover prediction interval plus 365-day warmup')
+                row['coverage'] = f'{dates[0].date()}/{dates[-1].date()}; 24 hourly samples/day; {len(axes[0])} samples'
             except Exception as exc:
                 row['status'] = 'inputs_invalid'; row['error'] = str(exc)
         rows.append(row)
     write_json(attempt / 'source_inventory.json', rows)
 
 
-def raw_one(attempt: Path, member: str, jobs: int) -> None:
+def raw_one(campaign: Campaign, attempt: Path, member: str, jobs: int, mode: str = 'test') -> None:
     raw, _ = paths(attempt, member)
     record = raw.with_suffix('.json')
-    ident = identity(member)
+    ident = identity(campaign, member)
     if raw.exists() and record.exists():
         old = json.loads(record.read_text())
         if old.get('identity') == ident and old.get('state') == 'completed':
-            if validate_raw(raw, member, START, END, LAYERS)['sha256'] == old.get('sha256'):
+            if validate_raw(raw, member, campaign.start, campaign.end, campaign.layers)['sha256'] == old.get('sha256'):
                 return
     tmpdir = attempt / 'working' / member
     tmpdir.mkdir(parents=True, exist_ok=True)
-    cmd = [PYTHON, str(ROOT / 'run_efc.py'), '--site', 'ABBY', '--case-name', member,
-           '--member-id', member, '--config', str(CONFIG), '--run-dir', str(RUNS / member),
-           '--neon-csv-root', '/pscratch/sd/t/tianyihu/CTSM_Hu/neon_surffiles',
-           '--output-dir', str(tmpdir), '--mode', 'operational', '--stage', 'predict',
-           '--outcomes', 'Lignin', '--active-layers', str(LAYERS), '--no-features',
+    cmd = [sys.executable, str(ROOT / 'run_efc.py'), '--site', campaign.site, '--case-name', member,
+           '--member-id', member, '--config', str(campaign.elm_config), '--run-dir', str(campaign.run_dir(member)),
+           '--neon-csv-root', str(campaign.neon_csv_root),
+           '--output-dir', str(tmpdir), '--mode', mode, '--stage', 'predict',
+           '--outcomes', 'Lignin', '--active-layers', str(campaign.layers),
+           '--prediction-start', campaign.start, '--prediction-end', campaign.end, '--no-features',
            '--no-csv', '--jobs', str(jobs)]
     try:
         with (tmpdir / 'engine.log').open('w') as log:
             subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True)
         candidate = tmpdir / f'{member}_EFC_predictions.nc'
-        details = validate_raw(candidate, member, START, END, LAYERS)
+        details = validate_raw(candidate, member, campaign.start, campaign.end, campaign.layers)
         raw.parent.mkdir(parents=True, exist_ok=True)
         os.replace(candidate, raw)
         write_json(record, {'state': 'completed', 'identity': ident, **details})
@@ -115,18 +122,18 @@ def raw_one(attempt: Path, member: str, jobs: int) -> None:
         raise
 
 
-def freeze(attempt: Path, members: list[str]) -> None:
-    if members != IDS:
+def freeze(campaign: Campaign, attempt: Path, members: list[str]) -> None:
+    if members != campaign.ids:
         raise ValueError('production reference requires the complete declared population')
     out = attempt / 'shared_reference.json'
     if out.exists():
         raise FileExistsError(f'immutable reference already exists: {out}')
-    low = np.full(LAYERS, np.inf); high = np.full(LAYERS, -np.inf)
-    low_at = [None] * LAYERS; high_at = [None] * LAYERS
+    low = np.full(campaign.layers, np.inf); high = np.full(campaign.layers, -np.inf)
+    low_at = [None] * campaign.layers; high_at = [None] * campaign.layers
     inventory = {}; depths = None
     for member in members:
         raw, _ = paths(attempt, member)
-        details = validate_raw(raw, member, START, END, LAYERS)
+        details = validate_raw(raw, member, campaign.start, campaign.end, campaign.layers)
         rec = json.loads(raw.with_suffix('.json').read_text())
         if rec.get('state') != 'completed' or rec.get('sha256') != details['sha256']:
             raise ValueError(f'{member}: raw result index mismatch')
@@ -137,25 +144,29 @@ def freeze(attempt: Path, members: list[str]) -> None:
             if not np.array_equal(depths, z): raise ValueError(f'{member}: depth mismatch')
             data = ds.lignin_mean.values
             dates = [str(x)[:10] for x in ds.time.values]
-        for j in range(LAYERS):
+        for j in range(campaign.layers):
             a, b = int(np.argmin(data[:, j])), int(np.argmax(data[:, j]))
             if data[a,j] < low[j]: low[j] = data[a,j]; low_at[j] = [member, dates[a]]
             if data[b,j] > high[j]: high[j] = data[b,j]; high_at[j] = [member, dates[b]]
     if np.any(high <= low): raise ValueError('undefined shared reference bounds')
-    ref = {'reference_id': 'ABBY-ppe2-1024-2019-2024-lignin-v1', 'version': VERSION,
-           'site': 'ABBY', 'members': members, 'raw_sha256': inventory,
-           'start': START, 'end': END, 'calendar': 'noleap',
-           'soil_layer': list(range(1, LAYERS+1)), 'soil_node_depth_cm': depths.tolist(),
+    ref = {'reference_id': campaign.reference_id, 'version': VERSION,
+           'site': campaign.site, 'members': members, 'raw_sha256': inventory,
+           'start': campaign.start, 'end': campaign.end, 'calendar': 'noleap',
+           'soil_layer': list(range(1, campaign.layers+1)), 'soil_node_depth_cm': depths.tolist(),
            'depth_units': 'cm', 'lower': low.tolist(), 'upper': high.tolist(),
            'lower_at': low_at, 'upper_at': high_at,
            'manifest_sha256': sha256(ROOT / 'model_artifacts/cumulative70_bootstrap500/manifest.json')}
     write_json(out, ref)
 
 
-def normalized_one(attempt: Path, member: str) -> None:
+def normalized_one(campaign: Campaign, attempt: Path, member: str) -> None:
     refpath = attempt / 'shared_reference.json'
     ref = json.loads(refpath.read_text()); digest = sha256(refpath)
-    if ref['members'] != IDS or ref['version'] != VERSION: raise ValueError('reference identity mismatch')
+    if (ref['members'] != campaign.ids or ref['version'] != VERSION or
+        ref['reference_id'] != campaign.reference_id or ref['site'] != campaign.site or
+        ref['start'] != campaign.start or ref['end'] != campaign.end or
+        len(ref['soil_layer']) != campaign.layers):
+        raise ValueError('reference identity mismatch')
     raw, norm = paths(attempt, member)
     details = validate_raw(raw, member, ref['start'], ref['end'], len(ref['soil_layer']))
     if details['sha256'] != ref['raw_sha256'][member]: raise ValueError('raw file differs from frozen reference')
@@ -180,7 +191,7 @@ def normalized_one(attempt: Path, member: str) -> None:
                'normalized_sha256': sha256(norm)})
 
 
-def result_index(attempt: Path, members: list[str]) -> None:
+def result_index(campaign: Campaign, attempt: Path, members: list[str]) -> None:
     rows = []
     for m in members:
         raw, norm = paths(attempt, m)
@@ -196,29 +207,32 @@ def result_index(attempt: Path, members: list[str]) -> None:
     write_json(attempt / 'result_index.json', rows)
 
 
-def diagnostics(attempt: Path) -> None:
+def diagnostics(campaign: Campaign, attempt: Path) -> None:
     """Small saved-product summary; no T/W scalar files or RF inference."""
     import csv
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     ref = json.loads((attempt / 'shared_reference.json').read_text())
+    if ref['members'] != campaign.ids or ref['reference_id'] != campaign.reference_id:
+        raise ValueError('diagnostic reference differs from campaign')
+    nlayer = len(ref['soil_layer'])
     out = attempt / 'diagnostics'; out.mkdir(exist_ok=True)
     with (out / 'layer_bounds.csv').open('w', newline='') as f:
         w = csv.writer(f); w.writerow(['soil_layer','depth_cm','lower','lower_member','lower_date',
                                       'upper','upper_member','upper_date'])
-        for j in range(LAYERS):
-            w.writerow([j+1, ref['soil_node_depth_cm'][j], ref['lower'][j],
+        for j in range(nlayer):
+            w.writerow([ref['soil_layer'][j], ref['soil_node_depth_cm'][j], ref['lower'][j],
                         *ref['lower_at'][j], ref['upper'][j], *ref['upper_at'][j]])
     rows = []
-    for member in IDS:
+    for member in campaign.ids:
         raw, norm = paths(attempt, member)
         with xr.open_dataset(raw) as ds: values = ds.lignin_mean.values
         with xr.open_dataset(norm) as ds: scalar = ds.lignin_mean_minmax.values
-        for j in range(LAYERS):
+        for j in range(nlayer):
             member_range = float(np.ptp(values[:,j]))
             common_range = ref['upper'][j]-ref['lower'][j]
-            rows.append([member, j+1, float(values[:,j].mean()), member_range,
+            rows.append([member, ref['soil_layer'][j], float(values[:,j].mean()), member_range,
                          member_range/common_range, float(scalar[:,j].mean()),
                          float(scalar[:,j].min()), float(scalar[:,j].max())])
     with (out / 'member_layer_summary.csv').open('w',newline='') as f:
@@ -232,53 +246,67 @@ def diagnostics(attempt: Path) -> None:
     fig.tight_layout();fig.savefig(out/'summary.png',dpi=130);plt.close(fig)
     with (out/'representative_modes.csv').open('w',newline='') as f:
         w=csv.writer(f);w.writerow(['member_id','soil_layer','date','shared_reference_minmax','member_minmax'])
-        for member in ('g00001','g00512','g01024'):
+        for member in campaign.diagnostic_members:
             raw,norm=paths(attempt,member)
             with xr.open_dataset(raw) as ds: values=ds.lignin_mean.values; dates=[str(d)[:10] for d in ds.time.values]
             with xr.open_dataset(norm) as ds: shared=ds.lignin_mean_minmax.values
-            for j in (0,4,9):
+            for layer in campaign.diagnostic_layers:
+                j = layer - 1
                 r=np.ptp(values[:,j]); local=(values[:,j]-values[:,j].min())/r if r>0 else np.full(len(dates),np.nan)
-                for i in range(0,len(dates),365):w.writerow([member,j+1,dates[i],shared[i,j],local[i]])
-    fig, axes = plt.subplots(3, 2, figsize=(11, 7), sharex=True, sharey=True)
-    for row, member in enumerate(('g00001', 'g00512', 'g01024')):
+                for i in np.unique(np.linspace(0,len(dates)-1,min(7,len(dates)),dtype=int)):
+                    w.writerow([member,layer,dates[i],shared[i,j],local[i]])
+    fig, axes = plt.subplots(len(campaign.diagnostic_members), len(campaign.diagnostic_layers),
+                             figsize=(5.5*len(campaign.diagnostic_layers), 2.4*len(campaign.diagnostic_members)),
+                             sharex=True, sharey=True, squeeze=False)
+    for row, member in enumerate(campaign.diagnostic_members):
         raw, norm = paths(attempt, member)
-        with xr.open_dataset(raw) as ds: values = ds.lignin_mean.values
+        with xr.open_dataset(raw) as ds:
+            values = ds.lignin_mean.values
+            dates = pd.DatetimeIndex(ds.time.values)
         with xr.open_dataset(norm) as ds: shared = ds.lignin_mean_minmax.values
-        for col, j in enumerate((0, 9)):
+        for col, layer in enumerate(campaign.diagnostic_layers):
+            j = layer - 1
             ax = axes[row, col]; series = values[:, j]
             span = np.ptp(series)
             local = (series - series.min()) / span if span > 0 else np.full(len(series), np.nan)
-            ax.plot(shared[:, j], lw=.7, label='shared reference')
-            ax.plot(local, lw=.7, alpha=.7, label='member min–max')
-            ax.set_title(f'{member}, layer {j+1}')
+            ax.plot(dates, shared[:, j], lw=.7, label='shared reference')
+            ax.plot(dates, local, lw=.7, alpha=.7, label='member min–max')
+            ax.set_title(f'{member}, layer {layer}')
             ax.set_ylim(-.03, 1.03)
             if row == 0 and col == 0: ax.legend(fontsize=8)
-    for ax in axes[-1]: ax.set_xlabel('day since 2019-01-01')
+    for ax in axes[-1]: ax.set_xlabel('date')
     fig.tight_layout(); fig.savefig(out/'representative_modes.png', dpi=130); plt.close(fig)
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument('command', choices=['inventory', 'raw', 'freeze', 'normalize', 'index', 'diagnostics'])
+    p.add_argument('--campaign', type=Path, required=True, help='campaign JSON; relative paths resolve beside it')
     p.add_argument('--attempt', type=Path, required=True)
-    p.add_argument('--members', default='all', help='all or comma-separated original IDs')
-    p.add_argument('--jobs', type=int, default=1)
+    p.add_argument('--members', default='all', help='all or comma-separated original IDs, in execution order')
+    p.add_argument('--member-index', type=int, default=None,
+                   help='zero-based ordinal into the campaign inventory; exclusive with --members')
+    p.add_argument('--jobs', type=int, default=1, help='Joblib bootstrap workers per raw member')
+    p.add_argument('--mode', choices=('test', 'operational'), default='test',
+                   help='engine execution label for raw jobs (default: test)')
     a = p.parse_args()
-    members = IDS if a.members == 'all' else a.members.split(',')
-    if any(m not in IDS for m in members) or len(set(members)) != len(members):
-        p.error('invalid or duplicate member ID')
-    if a.command == 'inventory': inventory(a.attempt, members)
+    if a.jobs < 1:
+        p.error('--jobs must be positive')
+    campaign = load_campaign(a.campaign)
+    members = campaign.select(a.members, a.member_index)
+    attempt = a.attempt.expanduser().resolve()
+    if a.command == 'inventory': inventory(campaign, attempt, members)
     elif a.command == 'raw':
-        for m in members: raw_one(a.attempt, m, a.jobs)
-    elif a.command == 'freeze': freeze(a.attempt, members)
-    elif a.command == 'index': result_index(a.attempt, members)
-    elif a.command == 'diagnostics': diagnostics(a.attempt)
+        for m in members: raw_one(campaign, attempt, m, a.jobs, a.mode)
+    elif a.command == 'freeze': freeze(campaign, attempt, members)
+    elif a.command == 'index': result_index(campaign, attempt, members)
+    elif a.command == 'diagnostics': diagnostics(campaign, attempt)
     else:
         for m in members:
             try:
-                normalized_one(a.attempt, m)
+                normalized_one(campaign, attempt, m)
             except Exception as exc:
-                _, product = paths(a.attempt, m)
+                _, product = paths(attempt, m)
                 write_json(product.with_suffix('.json'), {'state': 'failed', 'member_id': m,
                            'error': str(exc)})
                 raise

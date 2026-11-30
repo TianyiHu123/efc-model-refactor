@@ -29,6 +29,8 @@ import json
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 from elm import build as _build
 from elm import io as _io
 from elm import predict as _predict
@@ -79,6 +81,10 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--member-id", default="", help="original ensemble member ID")
     p.add_argument("--active-layers", type=int, default=None,
                    help="predict only the first N validated soil layers")
+    p.add_argument("--prediction-start", default=None,
+                   help="first prediction date YYYY-MM-DD (source history is still read)")
+    p.add_argument("--prediction-end", default=None,
+                   help="last prediction date YYYY-MM-DD (inclusive)")
     p.add_argument("--no-features", action="store_true",
                    help="do not retain the Stage-1 table (prediction still builds it)")
     p.add_argument("--no-csv", action="store_true", help="skip CSV copy of the table")
@@ -218,6 +224,20 @@ def main(argv=None) -> int:
         if args.active_layers < 1 or args.active_layers > len(ids) or ids[:args.active_layers] != list(range(1, args.active_layers + 1)):
             raise ValueError("invalid active layer selection")
         master = master.loc[master.soil_layer.isin(ids[:args.active_layers])]
+    if (args.prediction_start is None) != (args.prediction_end is None):
+        raise ValueError("--prediction-start and --prediction-end must be supplied together")
+    if args.prediction_start is not None:
+        start, end = pd.Timestamp(args.prediction_start), pd.Timestamp(args.prediction_end)
+        if start > end:
+            raise ValueError("prediction start exceeds end")
+        expected = pd.date_range(start, end)
+        expected = expected[~((expected.month == 2) & (expected.day == 29))]
+        available = pd.DatetimeIndex(sorted(master.Date.unique()))
+        selected_dates = available[(available >= start) & (available <= end)]
+        if not selected_dates.equals(expected):
+            raise ValueError(f"requested prediction interval unavailable after 365-day feature warmup: "
+                             f"available {available[0].date()}..{available[-1].date()}")
+        master = master.loc[master.Date.between(start, end)]
     nc_path = _predict.predict_case(
         master, MODEL_DIR, out_dir, args.case_name, cfg.site, args.compset,
         keep_bootstraps=args.keep_bootstraps, n_jobs=args.jobs,

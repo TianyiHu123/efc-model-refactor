@@ -1,22 +1,23 @@
 #!/bin/bash
-# Example submitted from an externally allocated campaign attempt folder.
-# Set ATTEMPT and COMMAND via sbatch --export; each array task has one member.
-#SBATCH --account=m4803
-#SBATCH --constraint=cpu
-#SBATCH --qos=shared
-#SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=3GB
-#SBATCH --time=00:30:00
-#SBATCH --job-name=efc_abby
+# Generic worker. Submit with --export and resource/log arguments; see README.
 set -euo pipefail
+: "${EFC_PYTHON:?set EFC_PYTHON}"
+: "${EFC_REPO:?set EFC_REPO}"
+: "${EFC_CAMPAIGN:?set EFC_CAMPAIGN}"
+: "${EFC_ATTEMPT:?set EFC_ATTEMPT}"
+: "${EFC_COMMAND:?set EFC_COMMAND to raw, freeze, or normalize}"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1
-PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
-REPO=/pscratch/sd/t/tianyihu/efc-model-refactor
-if [[ "${COMMAND}" == "freeze" ]]; then
-    "${PYTHON}" "${REPO}/ensemble_efc.py" freeze --attempt "${ATTEMPT}"
-else
-    printf -v MEMBER 'g%05d' "${SLURM_ARRAY_TASK_ID}"
-    "${PYTHON}" "${REPO}/ensemble_efc.py" "${COMMAND}" --attempt "${ATTEMPT}" --members "${MEMBER}" --jobs 2
-fi
+case "${EFC_COMMAND}" in
+  raw|normalize)
+    : "${SLURM_ARRAY_TASK_ID:?submit an array with zero-based inventory ordinals}"
+    exec "${EFC_PYTHON}" "${EFC_REPO}/ensemble_efc.py" "${EFC_COMMAND}" \
+      --campaign "${EFC_CAMPAIGN}" --attempt "${EFC_ATTEMPT}" \
+      --member-index "${SLURM_ARRAY_TASK_ID}" --jobs "${EFC_JOBS:-1}" \
+      --mode "${EFC_MODE:-test}"
+    ;;
+  freeze)
+    exec "${EFC_PYTHON}" "${EFC_REPO}/ensemble_efc.py" freeze \
+      --campaign "${EFC_CAMPAIGN}" --attempt "${EFC_ATTEMPT}"
+    ;;
+  *) echo "unsupported EFC_COMMAND: ${EFC_COMMAND}" >&2; exit 2;;
+esac

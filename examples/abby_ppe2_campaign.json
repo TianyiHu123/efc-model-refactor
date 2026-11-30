@@ -1,0 +1,13 @@
+{
+  "reference_id": "ABBY-ppe2-1024-2019-2024-lignin-v1",
+  "site": "ABBY",
+  "control_case": "ABBY_ppe2_vertc",
+  "elm_config": "/pscratch/sd/t/tianyihu/E3SM_out/SOIL_project/NEON_ppe2_vertc/ABBY/config/ABBY_ppe2_vertc.cfg",
+  "neon_csv_root": "/pscratch/sd/t/tianyihu/CTSM_Hu/neon_surffiles",
+  "member_inventory": "abby_ppe2_members.csv",
+  "prediction_start": "2019-01-01",
+  "prediction_end": "2024-12-31",
+  "active_layers": 10,
+  "diagnostic_members": ["g00001", "g00512", "g01024"],
+  "diagnostic_layers": [1, 10]
+}

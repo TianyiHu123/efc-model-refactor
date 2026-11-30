@@ -621,37 +621,175 @@ Has xarray, scikit-learn, joblib, pandas, numpy, scipy. (The old CLM README's
   small `manifest.json`, and docs are tracked.
 - The ELM engine is developed fresh in `elm/` + `run_efc.py`; `clm_ref/` is
   read-only reference with intentionally broken embedded paths.
-# ABBY PPE2 lignin ensemble (upstream Phase 06C preparation)
+## 12. Ensemble EFC workflow
 
-`ensemble_efc.py` coordinates member-specific predictions and a frozen shared
-reference. The source member IDs are `g00001`–`g01024` from the original
-transient run directories; `g00001` corresponds to row 1 of the supplied
-Sobol design. The ABBY configuration starts in 2018, providing 365 antecedent
-days. The prediction and reference period is 2019-01-01 through 2024-12-31
-on a noleap calendar, with the first ten validated `levgrnd` layers.
+`ensemble_efc.py` runs each declared control member through the existing
+single-case feature/predictor engine, freezes one per-layer reference from the
+**complete declared population**, and applies that reference to saved raw
+`lignin_mean`. The six commands are `inventory`, `raw`, `freeze`, `normalize`,
+`index`, and `diagnostics`. Pass 2 never rebuilds features or reruns RF models.
+An individual member's normalized series need not reach zero or one.
 
-Run `inventory`, then `raw` on explicit members, `freeze` on all 1,024 only
-after every raw product passes validation, and `normalize` on explicit members.
-The coordinator receives one externally allocated attempt directory under
-`/pscratch/sd/t/tianyihu/efc-prediction/ABBY/ABBY_ppe2_lignin_ensemble/`.
-An array task receives one original member ID, independent of its execution
-order. `slurm/ensemble_efc.slurm` is an example for the attempt-local script.
+### Inputs and configuration
 
-Raw products contain the unchanged bootstrap-model mean and summary statistics
-for lignin. `--outcomes Lignin --active-layers 10 --no-features --no-csv`
-avoids other outcomes, retained feature tables, and plots. Stage 1 still runs
-for each raw member. `--jobs` parallelizes predictions across saved bootstrap
-models using Joblib threads; every RandomForest estimator predicts with one
-thread. Normalization reads raw NetCDF only and never runs Stage 1 or RF.
+Each member's `run_dir` must contain hourly `H2OSOI.nc`, `TSOI.nc`, and
+`NPP.nc` on a matching noleap, single-grid time axis. The source epoch must
+be January 1 of the ELM `.cfg` transient start year. The engine reads all
+source history, forms daily drivers, and builds the unchanged 365-day trailing
+features **before** selecting `prediction_start` through `prediction_end` for
+inference. Thus source-history coverage includes the antecedent period;
+prediction/reference dates are the selected output interval. Source depths
+come from ordered `levgrnd` coordinates. `active_layers` selects the first N
+layers without depth interpolation. Production predicts Lignin with the fixed
+saved 500-bootstrap model, unchanged features and physical input units.
 
-`shared-reference-minmax` uses the per-layer minimum and maximum of raw
-`lignin_mean` across the declared members and reference dates. The JSON
-reference records member raw SHA-256 identities, bounds, locations, depths,
-calendar, and implementation version; it is immutable. Normalized files have
-`lignin_mean_minmax(time, soil_layer)` and exporter-compatible `site`,
-`control_case`, `normalization`, and `normalization_period` attributes, plus
-`member_id`, `reference_id`, `reference_sha256`, and `raw_sha256`. The separate
-`member-minmax` mode remains available in `elm.normalize` for reproduction.
-The scalar-comparison diagnostic can read a saved normalized product with
-`--normalized-file`; its selected time window does not change the scalar.
-Option B mean-normalized plots are no longer generated.
+`--campaign` is required. Its JSON object has these fields:
+
+| Field | Meaning |
+|---|---|
+| `reference_id`, `site`, `control_case` | Explicit reference and source identities; site/case must agree with the ELM `.cfg`. |
+| `elm_config`, `neon_csv_root` | Shared ELM `.cfg` and directory containing `{site}_surfaceData.csv`. |
+| `member_inventory` | Ordered JSON array or CSV with `member_id,run_dir`. IDs are preserved exactly. |
+| `prediction_start`, `prediction_end` | Inclusive `YYYY-MM-DD` dates, also the reference-fit period. |
+| `active_layers` | Positive count of first source layers to predict. |
+| `diagnostic_members`, `diagnostic_layers` | Optional distinct declared IDs and 1-based active layers. Defaults: first/middle/last distinct members and first/last distinct layers. |
+
+Paths in the campaign JSON resolve relative to that file; `run_dir` paths in
+the inventory resolve relative to the inventory file. Absolute paths also
+work. There is no member-name pattern or implied Sobol index in the generic
+CLI. Example configuration (the complete runnable version is
+`examples/abby_ppe2_campaign.json`):
+
+```json
+{
+  "reference_id": "ABBY-ppe2-1024-2019-2024-lignin-v1",
+  "site": "ABBY", "control_case": "ABBY_ppe2_vertc",
+  "elm_config": "/pscratch/sd/t/tianyihu/E3SM_out/SOIL_project/NEON_ppe2_vertc/ABBY/config/ABBY_ppe2_vertc.cfg",
+  "neon_csv_root": "/pscratch/sd/t/tianyihu/CTSM_Hu/neon_surffiles",
+  "member_inventory": "abby_ppe2_members.csv",
+  "prediction_start": "2019-01-01", "prediction_end": "2024-12-31",
+  "active_layers": 10,
+  "diagnostic_members": ["g00001", "g00512", "g01024"],
+  "diagnostic_layers": [1, 10]
+}
+```
+
+`examples/abby_ppe2_members.csv` is the complete ordered 1,024-member
+inventory. Its two columns are `member_id,run_dir`; a smaller inventory may
+also be a JSON list of objects with those keys. For ABBY, run directories are
+under `/pscratch/sd/t/tianyihu/E3SM_out/SOIL_project/NEON_ppe2_vertc/ABBY/UQ/ABBY_ppe2_vertc_I20TRCNPRDCTCBC/`.
+The original IDs g00001–g01024 remain unchanged (g00001 is Sobol row 1).
+
+### Commands and attempts
+
+Use the documented Perlmutter Python interpreter below, and allocate a fresh
+`test/attemptN` or `operational/attemptN` outside the repository. A single
+coordinator chooses the attempt; all workers receive the same explicit path.
+These are small sequential examples using a **small declared campaign**:
+
+```bash
+EFC_PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
+EFC_CAMPAIGN=/path/to/small_campaign.json
+EFC_ATTEMPT=/path/to/output/test/attempt1
+mkdir -p "$EFC_ATTEMPT"
+"$EFC_PYTHON" ensemble_efc.py inventory   --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" ensemble_efc.py raw         --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT" --members member_a,member_b --jobs 2
+"$EFC_PYTHON" ensemble_efc.py freeze      --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" ensemble_efc.py normalize   --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT" --members all
+"$EFC_PYTHON" ensemble_efc.py index       --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" ensemble_efc.py diagnostics --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+```
+
+`--members` defaults to `all`, accepts comma-separated original IDs, and
+preserves their supplied execution order. `--member-index N` selects the
+zero-based Nth inventory row and is exclusive with `--members`. The generic
+array worker uses that ordinal; array task numbers are never converted to
+member names. `--jobs` defaults to 1 Joblib bootstrap worker; `--mode`
+defaults to `test` and labels raw engine executions (`test|operational`).
+The invoking interpreter is used for child inference. These CLI options
+override only their execution defaults; the campaign JSON controls identity,
+dates, layers, and source paths.
+
+A selected subset can smoke raw prediction and normalization arithmetic, but
+`freeze` requires **every member in that campaign's inventory**. For a
+complete two-member smoke, make a separate small campaign JSON with a new
+reference ID and a two-row inventory, then use a fresh test attempt. Never
+freeze a subset against the full production inventory. To resume an unchanged
+campaign attempt, select only failed original IDs; validated raw members are
+skipped by the current resume check. A failed **smoke** test starts a fresh
+`test/attemptN` under `AGENTS.md`. `index` writes
+completed/failed/incomplete states for the selected inventory rows.
+
+### Slurm dependency example
+
+`slurm/ensemble_efc.slurm` and `slurm/ensemble_postprocess.slurm` are generic
+workers; `slurm/submit_ensemble_example.sh` is the complete four-job
+submission example. It copies scripts into a **new** attempt, derives array
+bounds `0..N-1` from the ordered inventory, limits concurrent array tasks,
+captures each job ID, and submits raw → `afterok` reference → `afterok`
+normalized → `afterok` index/diagnostics. Both arrays use the same ordinal
+mapping, including noncontiguous retries selected with Slurm's `--array`
+indices. For a reordered small subset, use `--members` sequentially or give
+it its own ordered inventory. The optional exporter check in postprocessing
+requires explicit `EFC_EXPORTER` and `EFC_EXPORT_MEMBER`; normal diagnostics
+need neither exporter nor T/W scalar files.
+
+```bash
+EFC_REPO=/pscratch/sd/t/tianyihu/efc-model-refactor
+EFC_PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
+EFC_CAMPAIGN="$EFC_REPO/examples/abby_ppe2_campaign.json"
+EFC_ROOT=/pscratch/sd/t/tianyihu/efc-prediction/ABBY/ABBY_ppe2_lignin_ensemble
+mkdir -p "$EFC_ROOT/test"
+EFC_N=1; while [ -e "$EFC_ROOT/test/attempt$EFC_N" ]; do EFC_N=$((EFC_N+1)); done
+EFC_ATTEMPT="$EFC_ROOT/test/attempt$EFC_N"
+export EFC_REPO EFC_PYTHON EFC_CAMPAIGN EFC_ATTEMPT
+export EFC_ACCOUNT=m4803 EFC_QOS=shared EFC_CONSTRAINT=cpu
+export EFC_CPUS_PER_TASK=4 EFC_JOBS=2 EFC_MEM=4GB EFC_TIME=00:30:00
+export EFC_ARRAY_CONCURRENCY=8 EFC_MODE=test
+bash "$EFC_REPO/slurm/submit_ensemble_example.sh"
+```
+
+On Perlmutter CPU, 4 Slurm hardware threads correspond to about 2 physical
+cores, matching `EFC_JOBS=2` bootstrap workers; each RF model itself uses one
+thread. Adjust account, QoS, resources, time, and concurrency before another
+site/campaign. Scripts and scheduler logs land in the attempt directory via
+`sbatch --output/--error` arguments, rather than unexpanded shell variables
+inside `#SBATCH` directives. The example above is a **new full ABBY test
+run**, not a command to rerun the accepted operational attempt. For a bounded
+ABBY smoke, first create a separate two-row campaign as described above.
+
+### Products and adapting to another site
+
+Each attempt contains `source_inventory.json`, `result_index.json`, the
+immutable `shared_reference.json`, `raw/{member_id}/lignin.nc` plus JSON
+status, `normalized/{member_id}/lignin.nc` plus JSON status,
+`working/{member_id}/` engine logs/provenance, `diagnostics/` tables/figures,
+and optional `validation/`. The normalized NetCDF exposes float64
+`lignin_mean_minmax(time, soil_layer)`, noleap daily time, source depths in cm,
+and site/control/reference metadata for the unchanged exporter. Diagnostics
+read saved normalized values rather than renormalizing a plotted window.
+
+For another supported ensemble, supply its ELM `.cfg`, NEON static-input
+directory, ordered member CSV/JSON with original IDs and run directories,
+prediction dates, active-layer count, and reference ID in a new campaign JSON.
+Use a fresh attempt and the same CLI/scripts. Optional old single-case
+`--plot`/`--compare-scalars` retain their ten-layer display default and are
+outside this generic ensemble diagnostic path. Historical ABBY production
+counts, Slurm jobs, and audits are in `ABBY_PPE2_IMPLEMENTATION.md`.
+
+## 13. Current limitations
+
+- Normalized-product reuse currently checks scalar arithmetic, core raw and
+  reference identities, and layers, but does **not** fully revalidate saved
+  time/calendar/member metadata or compare against the previous normalized
+  completion checksum.
+- Raw-product reuse does **not** fingerprint all static-input contents or the
+  feature/prediction implementation identity. Reference construction also
+  does not fully verify a common producer identity across cached members.
+
+These checks were explicitly deferred. Reuse an attempt only while its
+scientific inputs, model, implementation, and cached files are unchanged.
+Use a fresh attempt when those change, and do not edit cached products in
+place. The completed ABBY campaign has separate audit evidence in
+`ABBY_PPE2_IMPLEMENTATION.md`; that audit does not change these generic reuse
+limitations.
