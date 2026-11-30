@@ -689,15 +689,16 @@ These are small sequential examples using a **small declared campaign**:
 
 ```bash
 EFC_PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
+EFC_REPO=/pscratch/sd/t/tianyihu/efc-model-refactor
 EFC_CAMPAIGN=/path/to/small_campaign.json
 EFC_ATTEMPT=/path/to/output/test/attempt1
 mkdir -p "$EFC_ATTEMPT"
-"$EFC_PYTHON" ensemble_efc.py inventory   --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
-"$EFC_PYTHON" ensemble_efc.py raw         --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT" --members member_a,member_b --jobs 2
-"$EFC_PYTHON" ensemble_efc.py freeze      --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
-"$EFC_PYTHON" ensemble_efc.py normalize   --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT" --members all
-"$EFC_PYTHON" ensemble_efc.py index       --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
-"$EFC_PYTHON" ensemble_efc.py diagnostics --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" inventory   --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" raw         --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT" --members member_a,member_b --jobs 2
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" freeze      --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" normalize   --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT" --members all
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" index       --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" diagnostics --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
 ```
 
 `--members` defaults to `all`, accepts comma-separated original IDs, and
@@ -757,6 +758,9 @@ site/campaign. Scripts and scheduler logs land in the attempt directory via
 inside `#SBATCH` directives. The example above is a **new full ABBY test
 run**, not a command to rerun the accepted operational attempt. For a bounded
 ABBY smoke, first create a separate two-row campaign as described above.
+For a genuinely new full operational campaign, select a fresh
+`$EFC_ROOT/operational/attemptN` and set `EFC_MODE=operational`; never reuse
+the accepted ABBY `operational/attempt1` for this guide.
 
 ### Products and adapting to another site
 

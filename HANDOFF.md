@@ -1,5 +1,20 @@
 # HANDOFF — current state pointer
 
+_Updated 2026-11-30: configuration-driven ensemble correction._ The active
+ensemble CLI now requires `--campaign` JSON with one ordered member inventory,
+configured dates/layers/identities, and an explicit `--attempt`. Generic
+Slurm workers map zero-based array ordinals through that inventory; the new
+README §12 and `examples/` give a complete ABBY example and submission guide.
+The synthetic non-ABBY fixture and existing focused tests pass (six tests).
+One isolated ABBY January 2020 check completed in `test/attempt3` with exact
+raw-summary and accepted-reference normalized agreement; see
+`ENSEMBLE_CONFIG_CLOSEOUT.md` for evidence and the setting audit. The accepted
+ABBY `operational/attempt1` raw, normalized, and frozen reference products
+remain unchanged. Tianyi deferred fuller normalized-product reuse metadata/
+checksum validation and broader raw/static-input/implementation identity
+fingerprinting; README §13 states current limitations. Next after GitHub
+review: separate Phase 06A/06B follow-up, then joined Phase 06C work.
+
 _Updated 2026-11-29: ABBY PPE2 upstream campaign complete._ The member-specific
 lignin engine, immutable shared-reference normalization, focused tests, and
 two-member smoke are complete. All 1,024 transient members passed inventory,
