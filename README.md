@@ -797,3 +797,81 @@ Use a fresh attempt when those change, and do not edit cached products in
 place. The completed ABBY campaign has separate audit evidence in
 `ABBY_PPE2_IMPLEMENTATION.md`; that audit does not change these generic reuse
 limitations.
+
+## 14. Phase 06C3-B two-segment raw input (opt-in)
+
+The optional `input_mode: "two_segment"` reads the accepted 06C3-A handoff.
+Examples are `examples/06c3b_{ABBY,JERC,OSBS,SOAP}.json`. Each has only
+`input_mode`, `site`, and `handoff_summary`; the versioned site contract supplies
+the ordered inventory, original sample rows, two run directories, physical
+windows, static inputs, calendar mapping, and planned joint reference ID.
+The loader verifies the committed handoff summary, accepted 06C2 inventory
+hash, site contract and CSV hashes, 1,024 ordered original IDs, six driver
+paths per member, config, surface, and NEON CSV hashes. The ordinary one-run-dir
+campaign format and CLI remain unchanged.
+
+The physical reader uses float64 CF `time_bounds` to select hourly intervals;
+it checks the native float32 interval-end times at their stored precision.
+It aggregates 0205–0210 spinup and 2018–2024 historical hours separately to
+complete daily means, then joins the daily arrays in memory. Synthetic
+2012–2017 labels are computational dates, not model or observed weather years.
+The first 365 days (physical 0205) supply only antecedent history. One inference
+produces 4,380 noleap days, 2013–2024, on the first ten active layers. Raw
+indices `[0:1825]` derive from physical 0206–0210; `[1825:4380]` derive from
+physical 2018–2024. The accepted site contract records the exact model,
+meteorological, and synthetic-year mapping.
+
+The new interface supports aligned hourly, single-grid-cell, 15-level noleap
+native products with the accepted `time: mean` units and original static
+files. It rejects missing, shifted, masked, or nonfinite data. It does not
+recover or fill incomplete input. This raw work package writes no reference,
+normalized scalar, repeated forcing, or ELM input.
+
+### Bounded preflight, pilot, raw production, and resume
+
+Ask where runs and outputs go before running; the repository default is
+`/pscratch/sd/t/tianyihu/efc-prediction`. Use a fresh isolated attempt under
+`{root}/{site}/06c3b_combined/{test|operational}/attemptN`. For one original
+member, with `SITE=ABBY` as an example:
+
+```bash
+EFC_REPO=/pscratch/sd/t/tianyihu/efc-model-refactor
+EFC_PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
+SITE=ABBY
+EFC_CAMPAIGN="$EFC_REPO/examples/06c3b_${SITE}.json"
+EFC_ATTEMPT=/pscratch/sd/t/tianyihu/efc-prediction/$SITE/06c3b_combined/test/attempt1
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" inventory \
+  --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT" --members g00001
+export EFC_REPO EFC_PYTHON EFC_CAMPAIGN EFC_ATTEMPT
+export EFC_ACCOUNT=m4803 EFC_QOS=shared EFC_CONSTRAINT=cpu
+export EFC_CPUS_PER_TASK=4 EFC_JOBS=2 EFC_MEM=12GB EFC_TIME=00:30:00
+export EFC_ARRAY=0 EFC_MODE=test
+bash "$EFC_REPO/slurm/submit_06c3b_raw.sh"
+```
+
+After pilot resource and numerical gates pass, set a **fresh operational**
+attempt per site, `EFC_MODE=operational`, and `EFC_ARRAY=0-1023%N` with a
+concurrency measured from pilots; submit with the same raw-only script. Array
+ordinals are zero-based positions in the verified handoff CSV. The script
+submits `EFC_COMMAND=raw` only. Scripts, scheduler logs, engine logs, raw
+NetCDFs and completion JSON stay in the attempt. To retry failed/missing
+members in an unchanged attempt, resubmit only their zero-based ordinals;
+completed members skip only after identity, SHA-256 and actual raw schema
+validation all pass. Changed inputs or code require a fresh attempt.
+
+After all array tasks complete, validate the whole site and create its
+raw-only index:
+
+```bash
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" index-raw \
+  --campaign "$EFC_CAMPAIGN" --attempt "$EFC_ATTEMPT"
+```
+
+This writes `raw_result_index.json` and `raw_result_summary.json`; it fails if
+any original member is missing or invalid. Canonical products are
+`raw/{member_id}/lignin.nc` and sibling `lignin.json` completion records.
+The raw file has five float64 `lignin_{mean,median,sd,q025,q975}` arrays,
+decoded CF noleap dates, source depths, phase slices and planned reference
+metadata. It has no normalized variable or frozen reference checksum. The
+old `slurm/submit_ensemble_example.sh` includes freeze/normalize jobs and must
+not be used for this raw-only phase.

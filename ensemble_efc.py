@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import platform
 from pathlib import Path
 
 import numpy as np
@@ -17,8 +18,22 @@ from elm.campaign import Campaign, load_campaign
 from elm.config import load_case_config
 from elm.io import _EXPECTED_UNITS, _day_index, _noleap_dates, _parse_time_reference, _validate_daily_grid
 from elm.normalize import VERSION, apply, sha256, validate_raw
+from elm.combined import DRIVERS, inspect_driver
+from elm.combined_raw import validate as validate_combined_raw
 
 ROOT = Path(__file__).resolve().parent
+
+
+def producer_info() -> dict:
+    import joblib
+    import sklearn
+    return {'git_head_at_run': subprocess.check_output(
+                ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+            'python_executable': sys.executable,
+            'python': platform.python_version(),
+            'numpy': np.__version__, 'pandas': pd.__version__,
+            'xarray': xr.__version__, 'scikit_learn': sklearn.__version__,
+            'joblib': joblib.__version__}
 
 
 def write_json(path: Path, value: object) -> None:
@@ -32,7 +47,40 @@ def paths(attempt: Path, member: str) -> tuple[Path, Path]:
     return attempt / 'raw' / member / 'lignin.nc', attempt / 'normalized' / member / 'lignin.nc'
 
 
-def identity(campaign: Campaign, member: str) -> dict:
+def identity(campaign: Campaign, member: str, attempt: Path | None = None) -> dict:
+    if campaign.handoff is not None:
+        h = campaign.handoff
+        item = h.member(member)
+        files = [run / f'{name}.nc' for run in (item.spinup, item.historical)
+                 for name in DRIVERS]
+        manifest = ROOT / 'model_artifacts/cumulative70_bootstrap500/manifest.json'
+        bundle = manifest.parent / 'cumulative70_lignin_bootstrap500.joblib'
+        model = next(x for x in json.loads(manifest.read_text())['bundles'] if x['outcome'] == 'Lignin')
+        if bundle.stat().st_size != model['bytes']:
+            raise ValueError('frozen lignin bundle size mismatch')
+        source = {str(f): [f.stat().st_size, f.stat().st_mtime_ns] for f in files}
+        code = {name: sha256(ROOT / name) for name in
+                ('elm/combined.py', 'elm/combined_raw.py', 'elm/features.py',
+                 'elm/build.py', 'elm/predict.py', 'run_efc.py', 'ensemble_efc.py')}
+        return {'input_mode': 'two_segment', 'site': h.site,
+                'member_id': member, 'sample_row': item.sample_row,
+                'spinup_run_dir': str(item.spinup),
+                'historical_run_dir': str(item.historical), 'source_files': source,
+                'handoff_summary_sha256': h.summary_sha256,
+                'site_handoff_sha256': h.site_sha256,
+                'accepted_inventory_sha256': h.inventory_sha256,
+                'config_sha256': h.contract['source_config_sha256'],
+                'surface_sha256': h.contract['surface_sha256'],
+                'neon_csv_sha256': h.contract['neon_csv_sha256'],
+                'physical_windows': h.contract['source_windows'],
+                'year_map': h.contract['model_meteorology_synthetic_year_map'],
+                'phase_slices': h.contract['prediction_slices_zero_based_half_open'],
+                'layers': h.contract['active_decomposition_layer_indices_zero_based'],
+                'manifest_sha256': sha256(manifest),
+                'bundle_sha256_accepted': model['sha256'],
+                'bundle_stat': [bundle.stat().st_size, bundle.stat().st_mtime_ns],
+                'implementation_sha256': code,
+                'attempt': str(attempt.resolve()) if attempt is not None else None}
     run = campaign.run_dir(member)
     files = [run / f'{x}.nc' for x in ('H2OSOI', 'TSOI', 'NPP')]
     if not all(f.is_file() for f in files):
@@ -47,6 +95,35 @@ def identity(campaign: Campaign, member: str) -> dict:
 
 
 def inventory(campaign: Campaign, attempt: Path, members: list[str]) -> None:
+    if campaign.handoff is not None:
+        rows = []
+        for member in members:
+            item = campaign.handoff.member(member)
+            row = {'site': campaign.site, 'member_id': member,
+                   'sample_row': item.sample_row, 'status': 'inputs_present'}
+            try:
+                for stage, run, window in (('spinup', item.spinup, 'spinup_predictor_slice'),
+                                           ('historical', item.historical, 'historical')):
+                    c = campaign.handoff.contract
+                    start, end, hours = c['source_windows'][window]
+                    full_start, full_end, _ = c['source_windows']['spinup_full' if stage == 'spinup' else 'historical']
+                    axes = []
+                    for name in DRIVERS:
+                        axis, _, _ = inspect_driver(run / f'{name}.nc', name, start, end,
+                                                    full_start, full_end, c['source_epochs'][stage],
+                                                    np.asarray(c['levgrnd_m']), False)
+                        if len(axis) != hours: raise ValueError('wrong hour count')
+                        axes.append(axis)
+                    if any(not np.array_equal(axes[0], a) for a in axes[1:]):
+                        raise ValueError('driver time axes differ')
+                row['coverage'] = '0205-01-01/0211-01-01 + 2018-01-01/2025-01-01'
+            except Exception as exc:
+                row['status'] = 'inputs_invalid'; row['error'] = str(exc)
+            rows.append(row)
+        write_json(attempt / 'source_inventory.json', rows)
+        if any(x['status'] != 'inputs_present' for x in rows):
+            raise ValueError('combined source preflight failed')
+        return
     rows = []
     reference_depths = None
     source_year = load_case_config(campaign.elm_config).trans_startyear
@@ -94,35 +171,54 @@ def inventory(campaign: Campaign, attempt: Path, members: list[str]) -> None:
 def raw_one(campaign: Campaign, attempt: Path, member: str, jobs: int, mode: str = 'test') -> None:
     raw, _ = paths(attempt, member)
     record = raw.with_suffix('.json')
-    ident = identity(campaign, member)
+    ident = identity(campaign, member, attempt)
+    if campaign.handoff is not None:
+        source_member = campaign.handoff.member(member)
+        validator = lambda p: validate_combined_raw(
+            p, member, campaign.handoff.contract, source_member.sample_row,
+            source_member.spinup, source_member.historical)
+    else:
+        validator = lambda p: validate_raw(p, member, campaign.start, campaign.end, campaign.layers)
     if raw.exists() and record.exists():
         old = json.loads(record.read_text())
         if old.get('identity') == ident and old.get('state') == 'completed':
-            if validate_raw(raw, member, campaign.start, campaign.end, campaign.layers)['sha256'] == old.get('sha256'):
+            if validator(raw)['sha256'] == old.get('sha256'):
                 return
+        if campaign.handoff is not None:
+            raise ValueError(f'{member}: existing raw/completion differs; use a fresh attempt')
     tmpdir = attempt / 'working' / member
     tmpdir.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, str(ROOT / 'run_efc.py'), '--site', campaign.site, '--case-name', member,
-           '--member-id', member, '--config', str(campaign.elm_config), '--run-dir', str(campaign.run_dir(member)),
+           '--member-id', member, '--config', str(campaign.elm_config),
            '--neon-csv-root', str(campaign.neon_csv_root),
            '--output-dir', str(tmpdir), '--mode', mode, '--stage', 'predict',
            '--outcomes', 'Lignin', '--active-layers', str(campaign.layers),
            '--prediction-start', campaign.start, '--prediction-end', campaign.end, '--no-features',
            '--no-csv', '--jobs', str(jobs)]
+    if campaign.handoff is not None:
+        cmd.extend(['--handoff-summary', str(campaign.handoff.summary_path)])
+    else:
+        cmd.extend(['--run-dir', str(campaign.run_dir(member))])
     try:
         with (tmpdir / 'engine.log').open('w') as log:
             subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True)
         candidate = tmpdir / f'{member}_EFC_predictions.nc'
-        details = validate_raw(candidate, member, campaign.start, campaign.end, campaign.layers)
+        details = validator(candidate)
         raw.parent.mkdir(parents=True, exist_ok=True)
         os.replace(candidate, raw)
-        write_json(record, {'state': 'completed', 'identity': ident, **details})
+        completion = {'state': 'completed', 'identity': ident,
+                      'command': cmd, **details}
+        if campaign.handoff is not None:
+            completion['producer'] = producer_info()
+        write_json(record, completion)
     except Exception as exc:
         write_json(record, {'state': 'failed', 'identity': ident, 'error': str(exc)})
         raise
 
 
 def freeze(campaign: Campaign, attempt: Path, members: list[str]) -> None:
+    if campaign.handoff is not None:
+        raise ValueError('two-segment work package is raw only; joint reference requires later authorization')
     if members != campaign.ids:
         raise ValueError('production reference requires the complete declared population')
     out = attempt / 'shared_reference.json'
@@ -160,6 +256,8 @@ def freeze(campaign: Campaign, attempt: Path, members: list[str]) -> None:
 
 
 def normalized_one(campaign: Campaign, attempt: Path, member: str) -> None:
+    if campaign.handoff is not None:
+        raise ValueError('two-segment work package is raw only; normalization requires later authorization')
     refpath = attempt / 'shared_reference.json'
     ref = json.loads(refpath.read_text()); digest = sha256(refpath)
     if (ref['members'] != campaign.ids or ref['version'] != VERSION or
@@ -205,6 +303,66 @@ def result_index(campaign: Campaign, attempt: Path, members: list[str]) -> None:
             row['normalized_state'] = json.loads(norm.with_suffix('.json').read_text()).get('state', 'incomplete')
         rows.append(row)
     write_json(attempt / 'result_index.json', rows)
+
+
+def raw_index(campaign: Campaign, attempt: Path, members: list[str]) -> None:
+    if campaign.handoff is None:
+        raise ValueError('index-raw requires two-segment campaign')
+    if members != campaign.ids:
+        raise ValueError('index-raw requires the complete ordered population')
+    rows = []
+    for member in members:
+        raw, _ = paths(attempt, member)
+        row = {'site': campaign.site, 'member_id': member,
+               'sample_row': campaign.handoff.member(member).sample_row,
+               'raw': str(raw), 'state': 'incomplete'}
+        try:
+            record = json.loads(raw.with_suffix('.json').read_text())
+            source_member = campaign.handoff.member(member)
+            details = validate_combined_raw(raw, member, campaign.handoff.contract,
+                                            row['sample_row'], source_member.spinup,
+                                            source_member.historical)
+            if (record.get('state') != 'completed' or
+                record.get('identity') != identity(campaign, member, attempt) or
+                record.get('sha256') != details['sha256']):
+                raise ValueError('completion identity/checksum mismatch')
+            row.update(state='completed', **details)
+        except Exception as exc:
+            row['state'] = 'failed'; row['error'] = str(exc)
+        rows.append(row)
+    write_json(attempt / 'raw_result_index.json', rows)
+    complete = sum(r['state'] == 'completed' for r in rows)
+    summary = {'site': campaign.site, 'input_mode': 'two_segment',
+               'attempt': str(attempt), 'members_expected': len(members),
+               'members_completed': complete, 'members_failed': len(members)-complete,
+               'raw_schema': {'statistics': ['mean','median','sd','q025','q975'],
+                              'days': campaign.handoff.contract['prediction_days'],
+                              'layers': campaign.layers,
+                              'calendar': 'noleap',
+                              'prediction_calendar': [campaign.start,campaign.end],
+                              'phase_slices': campaign.handoff.contract['prediction_slices_zero_based_half_open']},
+               'handoff_summary_sha256': campaign.handoff.summary_sha256,
+               'site_handoff_sha256': campaign.handoff.site_sha256,
+               'accepted_inventory_sha256': campaign.handoff.inventory_sha256,
+               'index_sha256': sha256(attempt / 'raw_result_index.json'),
+               'raw_bytes': sum(r.get('bytes', 0) for r in rows)}
+    valid = [r for r in rows if r['state'] == 'completed']
+    if valid:
+        first_record = json.loads((paths(attempt, valid[0]['member_id'])[0]
+                                   .with_suffix('.json')).read_text())
+        summary['producer'] = first_record.get('producer')
+        summary['model'] = {
+            'manifest_sha256': first_record['identity']['manifest_sha256'],
+            'lignin_bundle_sha256': first_record['identity']['bundle_sha256_accepted']}
+    for phase in ('spinup','historical'):
+        for kind, fn in (('min', min), ('max', max)):
+            if valid:
+                row = fn(valid, key=lambda x: x[f'{phase}_{kind}'])
+                summary[f'{phase}_{kind}'] = row[f'{phase}_{kind}']
+                summary[f'{phase}_{kind}_at'] = [row['member_id'], *row[f'{phase}_{kind}_at']]
+    write_json(attempt / 'raw_result_summary.json', summary)
+    if complete != len(members):
+        raise ValueError(f'{campaign.site}: {len(members)-complete} raw members invalid/incomplete')
 
 
 def diagnostics(campaign: Campaign, attempt: Path) -> None:
@@ -280,7 +438,7 @@ def diagnostics(campaign: Campaign, attempt: Path) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument('command', choices=['inventory', 'raw', 'freeze', 'normalize', 'index', 'diagnostics'])
+    p.add_argument('command', choices=['inventory', 'raw', 'freeze', 'normalize', 'index', 'index-raw', 'diagnostics'])
     p.add_argument('--campaign', type=Path, required=True, help='campaign JSON; relative paths resolve beside it')
     p.add_argument('--attempt', type=Path, required=True)
     p.add_argument('--members', default='all', help='all or comma-separated original IDs, in execution order')
@@ -300,6 +458,7 @@ def main() -> None:
         for m in members: raw_one(campaign, attempt, m, a.jobs, a.mode)
     elif a.command == 'freeze': freeze(campaign, attempt, members)
     elif a.command == 'index': result_index(campaign, attempt, members)
+    elif a.command == 'index-raw': raw_index(campaign, attempt, members)
     elif a.command == 'diagnostics': diagnostics(campaign, attempt)
     else:
         for m in members:

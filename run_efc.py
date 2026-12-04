@@ -27,6 +27,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
+import resource
 from pathlib import Path
 
 import pandas as pd
@@ -37,6 +39,7 @@ from elm import predict as _predict
 from elm import surface as _surface
 from elm.config import load_case_config
 from elm.paths import VALID_MODES, next_attempt_dir
+from elm.combined import load_handoff, read_combined
 
 REPO_ROOT = Path(__file__).resolve().parent
 MODEL_DIR = REPO_ROOT / "model_artifacts" / "cumulative70_bootstrap500"
@@ -57,8 +60,10 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--site", required=True)
     p.add_argument("--case-name", required=True)
     p.add_argument("--config", required=True, type=Path, help="path to elm-olmt .cfg")
-    p.add_argument("--run-dir", required=True, type=Path,
+    p.add_argument("--run-dir", type=Path,
                    help="case run directory containing H2OSOI.nc/TSOI.nc/NPP.nc")
+    p.add_argument("--handoff-summary", type=Path, default=None,
+                   help="accepted 06C3-A handoff summary for optional two-segment input")
     p.add_argument("--neon-csv-root", required=True, type=Path)
     p.add_argument("--output-root", type=Path, default=Path(DEFAULT_OUTPUT_ROOT))
     p.add_argument("--output-dir", type=Path, default=None,
@@ -118,7 +123,16 @@ def parse_args(argv=None) -> argparse.Namespace:
 
 
 def main(argv=None) -> int:
+    started = time.perf_counter()
+    timings = {}
     args = parse_args(argv)
+    combined = args.handoff_summary is not None
+    if not combined and args.run_dir is None:
+        raise ValueError("historical-only mode requires --run-dir")
+    if combined and (not args.member_id or args.run_dir is not None or args.stage != "predict" or
+                     args.outcomes.lower() != "lignin" or args.keep_bootstraps or
+                     args.plot or args.compare_scalars or args.plot_only or args.compare_only):
+        raise ValueError("combined mode requires --member-id, --stage predict, --outcomes Lignin and no --run-dir/diagnostics/bootstrap tensor")
 
     # --- plot-only: skip Stage 1/2; render from existing products ---
     if args.plot_only:
@@ -189,9 +203,23 @@ def main(argv=None) -> int:
     neon_csv = args.neon_csv_root / f"{cfg.site}_surfaceData.csv"
 
     # --- Stage 1: inputs ---
-    daily = _io.read_case(args.run_dir, cfg.trans_startyear, cfg.use_vertsoilc)
+    read_started = time.perf_counter()
+    handoff = load_handoff(args.handoff_summary, cfg.site) if combined else None
+    source_member = handoff.member(args.member_id) if handoff else None
+    if combined:
+        contract = handoff.contract
+        if (args.site != contract["site"] or cfg.case_name != contract["control_case"] or
+            args.active_layers != len(contract["active_decomposition_layer_indices_zero_based"]) or
+            [args.prediction_start, args.prediction_end] != contract["prediction_calendar"]):
+            raise ValueError("combined CLI differs from accepted handoff")
+        daily = read_combined(source_member, contract)
+    else:
+        daily = _io.read_case(args.run_dir, cfg.trans_startyear, cfg.use_vertsoilc)
+    timings['physical_input_seconds'] = time.perf_counter() - read_started
+    features_started = time.perf_counter()
     soil = _surface.load_soil_properties(cfg.surffile, neon_csv, cfg.site, daily.depths_cm)
     master = _build.build_feature_table(cfg, daily, soil)
+    timings['static_and_feature_seconds'] = time.perf_counter() - features_started
 
     manifest = json.loads((MODEL_DIR / "manifest.json").read_text())
     model_features = sorted({f for b in manifest["bundles"] for f in b["features"]})
@@ -201,8 +229,20 @@ def main(argv=None) -> int:
                                          write_csv=not args.no_csv)
                if not args.no_features else {})
     provenance = _build.build_provenance(
-        cfg, daily, soil, args.run_dir, neon_csv, args.compset, master
+        cfg, daily, soil, source_member.historical if combined else args.run_dir,
+        neon_csv, args.compset, master
     )
+    if combined:
+        provenance.update(input_mode="two_segment", handoff_summary_sha256=handoff.summary_sha256,
+                          site_handoff_sha256=handoff.site_sha256,
+                          accepted_inventory_sha256=handoff.inventory_sha256,
+                          spinup_run_dir=str(source_member.spinup),
+                          historical_run_dir=str(source_member.historical),
+                          sample_row=source_member.sample_row,
+                          source_windows=contract["source_windows"],
+                          model_meteorology_synthetic_year_map=contract["model_meteorology_synthetic_year_map"],
+                          prediction_slices_zero_based_half_open=contract["prediction_slices_zero_based_half_open"],
+                          planned_joint_reference_id=contract["joint_reference_id"])
     prov_path = _build.write_provenance(provenance, out_dir, args.case_name)
     print(f"[info] stage-1 table rows={len(master)} layers={daily.nlayer} "
           f"dates={provenance['feature_first_date']}..{provenance['feature_last_date']}")
@@ -242,6 +282,8 @@ def main(argv=None) -> int:
         master, MODEL_DIR, out_dir, args.case_name, cfg.site, args.compset,
         keep_bootstraps=args.keep_bootstraps, n_jobs=args.jobs,
         selected_outcomes=args.outcomes,
+        noleap_output=combined,
+        timings=timings if combined else None,
     )
     print(f"[info] wrote predictions: {nc_path}")
     if args.member_id:
@@ -250,11 +292,32 @@ def main(argv=None) -> int:
         with xr.open_dataset(nc_path) as saved:
             ds = saved.load()
         ds.attrs.update(member_id=args.member_id, control_case=cfg.case_name,
-                        source_run_dir=str(args.run_dir.resolve()),
+                        source_run_dir=str(source_member.historical if combined else args.run_dir.resolve()),
                         source_config=str(args.config.resolve()),
                         model_manifest_sha256=hashlib.sha256((MODEL_DIR / "manifest.json").read_bytes()).hexdigest(),
                         predictor_bundle=str(MODEL_DIR / "cumulative70_lignin_bootstrap500.joblib"))
+        if combined:
+            ds.attrs.update(input_mode="two_segment", sample_row=source_member.sample_row,
+                            spinup_run_dir=str(source_member.spinup),
+                            historical_run_dir=str(source_member.historical),
+                            handoff_summary_sha256=handoff.summary_sha256,
+                            site_handoff_sha256=handoff.site_sha256,
+                            accepted_inventory_sha256=handoff.inventory_sha256,
+                            source_config_sha256=contract["source_config_sha256"],
+                            surface_sha256=contract["surface_sha256"],
+                            neon_csv_sha256=contract["neon_csv_sha256"],
+                            physical_windows_json=json.dumps(contract["source_windows"], sort_keys=True),
+                            year_map_json=json.dumps(contract["model_meteorology_synthetic_year_map"], sort_keys=True),
+                            phase_slices_json=json.dumps(contract["prediction_slices_zero_based_half_open"], sort_keys=True),
+                            warmup_days=contract["warmup_days"],
+                            planned_joint_reference_id=contract["joint_reference_id"],
+                            all_source_depths_cm_json=json.dumps(daily.depths_cm.tolist()))
+            ds.time.encoding.update(units=f"days since {args.prediction_start} 00:00:00", calendar="noleap")
         ds.to_netcdf(nc_path)
+    if combined:
+        timings['total_engine_seconds'] = time.perf_counter() - started
+        timings['peak_rss_kb'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        print('[metric] ' + json.dumps(timings, sort_keys=True))
 
     if args.plot:
         from elm import plotting as _plotting

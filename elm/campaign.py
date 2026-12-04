@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import load_case_config
+from .combined import Handoff, load_handoff
 
 
 def _required(data: dict, name: str):
@@ -37,6 +38,7 @@ class Campaign:
     layers: int
     diagnostic_members: tuple[str, ...]
     diagnostic_layers: tuple[int, ...]
+    handoff: Handoff | None = None
 
     @property
     def ids(self) -> list[str]:
@@ -67,6 +69,21 @@ def load_campaign(path: str | Path) -> Campaign:
     if not isinstance(data, dict):
         raise ValueError("campaign JSON must be an object")
     base = path.parent
+    if data.get("input_mode") == "two_segment":
+        summary = _path(_required(data, "handoff_summary"), base)
+        handoff = load_handoff(summary, str(_required(data, "site")))
+        contract = handoff.contract
+        members = tuple((m.member_id, m.historical) for m in handoff.members)
+        return Campaign(path, contract["joint_reference_id"], handoff.site,
+                        contract["control_case"], Path(contract["source_config"]),
+                        Path(contract["neon_csv"]).parent, members,
+                        *contract["prediction_calendar"],
+                        len(contract["active_decomposition_layer_indices_zero_based"]),
+                        (members[0][0], members[len(members)//2][0], members[-1][0]),
+                        (1, len(contract["active_decomposition_layer_indices_zero_based"])),
+                        handoff)
+    if data.get("input_mode", "historical") != "historical":
+        raise ValueError("unknown campaign input_mode")
     elm_config = _path(_required(data, "elm_config"), base)
     neon = _path(_required(data, "neon_csv_root"), base)
     inventory = _path(_required(data, "member_inventory"), base)

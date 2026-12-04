@@ -9,12 +9,14 @@ written to a NetCDF with dims ``(time, soil_layer)``.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
 import xarray as xr
+import cftime
 from joblib import Parallel, delayed
 
 SUMMARY_STATS = ("mean", "median", "sd", "q025", "q975")
@@ -38,6 +40,8 @@ def predict_case(
     keep_bootstraps: bool = False,
     n_jobs: int = 1,
     selected_outcomes: str = "all",
+    noleap_output: bool = False,
+    timings: dict | None = None,
 ) -> str:
     """Run all 8 bundles over the feature table; write a per-case NetCDF.
 
@@ -49,6 +53,7 @@ def predict_case(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = load_manifest(model_dir)
+    inference_start = time.perf_counter()
 
     layers = np.sort(master["soil_layer"].unique())
     # Common (time, layer) grid from layer 1's date axis (all layers share dates).
@@ -134,8 +139,11 @@ def predict_case(
             bootstrap_members = n_boot
         del bundle, models
 
+    output_times = (np.asarray([cftime.DatetimeNoLeap(x.year, x.month, x.day)
+                                for x in times], dtype=object)
+                    if noleap_output else times)
     coords = {
-        "time": ("time", times),
+        "time": ("time", output_times),
         "soil_layer": ("soil_layer", layers.astype(int)),
         "soil_node_depth_cm": ("soil_layer", depth_by_layer),
     }
@@ -150,9 +158,17 @@ def predict_case(
         "summary_stats": ", ".join(SUMMARY_STATS),
     })
     ds["soil_node_depth_cm"].attrs["units"] = "cm"
+    if noleap_output:
+        ds.time.encoding.update(units=f"days since {times[0].date()} 00:00:00",
+                                calendar="noleap")
     if keep_bootstraps and bootstrap_members:
         ds = ds.assign_coords(bootstrap=np.arange(1, bootstrap_members + 1))
 
     out_path = out_dir / f"{case_name}_EFC_predictions.nc"
+    if timings is not None:
+        timings["rf_inference_seconds"] = time.perf_counter() - inference_start
+    write_start = time.perf_counter()
     ds.to_netcdf(out_path)
+    if timings is not None:
+        timings["prediction_write_seconds"] = time.perf_counter() - write_start
     return str(out_path)
