@@ -14,91 +14,57 @@ dependent raw-index jobs completed 0:0. The four indices independently
 validated **4,096/4,096** raw files and completion identities with zero
 failures, exact noleap dates, ten active layers, and the full five-statistic
 schema. No normalized product or frozen joint reference was created. See
-`06C3B_RAW_CLOSEOUT.md` and `06C3B_RAW_SUMMARY.json` for paths, hashes,
+[`log/06C3B_RAW_CLOSEOUT.md`](log/06C3B_RAW_CLOSEOUT.md) and
+[`log/06C3B_RAW_SUMMARY.json`](log/06C3B_RAW_SUMMARY.json) for paths, hashes,
 scheduler evidence and phase ranges. Next: owner review of the raw products;
 joint-reference freezing/normalization requires a separately authorized work
-package. Do not begin 06C3-C, 06C4, or 06D here.
+package. Phase reports are indexed in [`log/README.md`](log/README.md);
+`README.md`, `HANDOFF.md`, and `AGENTS.md` remain at the repository root.
+The owner handles GitHub push after reviewing the local commits. Do not begin
+06C3-C, 06C4, or 06D here.
 
-_Updated 2026-11-30: configuration-driven ensemble correction._ The active
-ensemble CLI now requires `--campaign` JSON with one ordered member inventory,
-configured dates/layers/identities, and an explicit `--attempt`. Generic
-Slurm workers map zero-based array ordinals through that inventory; the new
-README §12 and `examples/` give a complete ABBY example and submission guide.
-The synthetic non-ABBY fixture and existing focused tests pass (six tests).
-One isolated ABBY January 2020 check completed in `test/attempt3` with exact
-raw-summary and accepted-reference normalized agreement; see
-`ENSEMBLE_CONFIG_CLOSEOUT.md` for evidence and the setting audit. The accepted
-ABBY `operational/attempt1` raw, normalized, and frozen reference products
-remain unchanged. Tianyi deferred fuller normalized-product reuse metadata/
-checksum validation and broader raw/static-input/implementation identity
-fingerprinting; README §13 states current limitations. Next after GitHub
-review: separate Phase 06A/06B follow-up, then joined Phase 06C work.
+Earlier session notes are preserved in
+[log/HANDOFF_HISTORY.md](log/HANDOFF_HISTORY.md).
 
-_Updated 2026-11-29: ABBY PPE2 upstream campaign complete._ The member-specific
-lignin engine, immutable shared-reference normalization, focused tests, and
-two-member smoke are complete. All 1,024 transient members passed inventory,
-raw prediction, reference, and normalization checks under the dedicated
-`operational/attempt1` output. Slurm jobs 62220005, 62220012, 62220015,
-and 62220107 finished successfully. The reference SHA-256 is
-`5826fff87e87956ee842a0bebbfbeb6e9344bfb7e4d47d9f919ef95e5524341e`.
-Every raw and normalized file passed an independent hash and exact-arithmetic
-audit; the unchanged exporter preserved a representative production scalar.
-See `ABBY_PPE2_IMPLEMENTATION.md` and the attempt-local result index,
-reference, diagnostics, and exporter validation for evidence. Next: joined
-Phase 06C production member forcing exports, OLMT restart/EFC manifest,
-ensemble restart overrides, and paired pilot. The older single-case state
-below is retained as historical context.
+## Future documentation cleanup (proposal, not yet implemented)
 
-_Last updated: 2026-10-25_
+Keep the root [README.md](README.md) as a short landing page: what the engine
+does, current supported modes and phase boundary, one quick-start command for
+each mode, and links to the detailed guides below. GitHub displays the root
+README on the repository front page ([GitHub README guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)); the present README is about 940 lines and mixes durable usage with historical campaign detail.
 
-Durable reference lives in **README.md** (pipeline, features §8a, outputs §8b,
-key features §8c, plotting §8d, scalar comparison §8e) and **AGENTS.md**
-(operating rules). This file is only a pointer to current state: what is done,
-what is active, what is next.
+Proposed layout and each file's job:
 
-## State: operational on ABBY; scalar comparison added
+```text
+README.md                  overview, current status, quick starts, navigation
+HANDOFF.md                 current state, next action, deferred work
+AGENTS.md                  durable agent and run-location rules
+docs/
+  single_case.md           ordinary ELM run-dir CLI, inputs, outputs, Slurm,
+                           plotting and scalar comparison
+  model_contract.md        depths, static inputs, feature definitions, model
+                           artifacts and prediction statistics
+  ensemble.md              historical-only campaign/inventory CLI, reference
+                           workflow, reuse rules and limitations
+  combined_raw.md          optional two-segment handoff, physical calendar,
+                           raw-only commands, resume and validation
+log/                       completed phase reports and compact evidence
+examples/                  existing campaign examples; keep paths stable
+slurm/                     existing batch examples; keep paths stable
+```
 
-The ELM EFC engine (Stage 1 inputs + Stage 2 predict), the plotting package, and
-the EFC-lignin vs ELM decomposition-scalar comparison are implemented, reviewed,
-and verified on `ABBY_ctrlvertsoc` (operational attempt3).
-
-## Done
-
-- Engine `elm/` + `run_efc.py`: cfg → run-dir `.nc` → features → Stage-1 table →
-  Stage-2 NetCDF. Verified on ABBY (2190×15, finite).
-- Operational Slurm runs succeeded (latest: job 60254282, attempt3; 21 min,
-  ~5 GB). Resource guidance in README §6b; example `slurm/run_efc_single_case.slurm`
-  (now includes `--plot --compare-scalars`).
-- Plotting `elm/plotting.py` + CLI `--plot` / `--plot-only` / `--plot-vars` /
-  `--plot-dir`. **Truncated to the top `nlevsoi` = 10 active layers** across all
-  EFC plots (`N_ACTIVE_LAYERS = 10`); data products keep all 15. Filenames use
-  `10layer`.
-- **Scalar comparison `elm/compare_scalars.py`** + CLI `--compare-scalars` /
-  `--compare-only` / `--compare-dir` (README §8e): reads run-dir
-  `T_SCALAR.nc`/`W_SCALAR.nc`, daily-means, truncates to 10 layers, aligns to
-  `lignin_mean`, writes a comparison NetCDF, per-layer Pearson/Spearman
-  correlations (CSV+JSON), and **four** 10-panel figures — a lignin-vs-product
-  figure and a t/w-components figure, each for Option A (min–max) and Option B
-  (mean-norm).
-- **EFC units confirmed unitless** (relative abundance); plot label is now
-  `"relative abundance (unitless)"` (README §8b).
-
-## Active
-
-- None.
-
-## Next / open
-
-- Run additional NEON sites/cases (watch the loud `io.py` validations).
-- Optional: Slurm job array for many sites; small unit-test suite to lock the
-  feature contract.
-- Known perf limit: Stage 2 is ~near-serial (~20 min/case); real speedup needs
-  process-based parallelism across layers/outcomes (README §6b).
-
-## Conventions
-
-- Interpreter: `/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python`.
-- Output policy (ask user; default `/pscratch/sd/t/tianyihu/efc-prediction`;
-  `{site}/{case}/{test|operational}/attempt{N}`; never write in repo): README §6,
-  AGENTS.md §1.
-- One case per invocation; `--compset` is a placeholder for future multi-case.
+Move current README §§2, 4, 6, 6b, 7, 8 (the output overview before §8a),
+8d, 8e and 10 into `docs/single_case.md`; §§5 and 8a–8c into
+`docs/model_contract.md`; §§12–13 into
+`docs/ensemble.md`; and §14 into `docs/combined_raw.md`. Retain a concise
+version of §§1, 3, 9 and 11 at the root, with links to the guides. Keep
+scientific equations, CLI flags, calendar semantics and the distinction
+between historical-only normalization and combined raw-only production
+unchanged. Link to the existing
+[model-input contract](model_inputs/MULTISITE_CUMULATIVE70_README.md),
+[frozen CLM reference](clm_ref/README.md), and
+[phase evidence index](log/README.md) rather than duplicating them. Keep
+runtime outputs and scheduler logs in scratch as required by
+[AGENTS.md](AGENTS.md). Do not move current `examples/` or `slurm/` files in
+this cleanup: completed attempts record their invocation paths. Verify all
+local links and documented commands after the split.

@@ -20,12 +20,14 @@ retained in `clm_ref/` **for reference only** and is not maintained.
 | Plotting (`elm/plotting.py`) | **Done** (10 active layers; reviewed + smoke-tested) |
 | Scalar comparison (`elm/compare_scalars.py`) | **Done** (EFC-lignin vs T/W_SCALAR; verified on ABBY) |
 | Operational Slurm run (`slurm/run_efc_single_case.slurm`) | **Verified** (ABBY) |
+| Phase 06C3-B combined raw lignin | **Verified** (4,096/4,096 original members; joint normalization pending) |
 | Model artifacts (`model_artifacts/cumulative70_bootstrap500/`) | **Ready** (8 bundles + manifest) |
 | CLM reference code (`clm_ref/`) | **Frozen** — do not edit |
 
 The original `predict_with_saved_cumulative70_models.py` is retained as the
 Stage-2 contract reference; the engine's `elm/predict.py` is the maintained path.
-See `HANDOFF.md` for the current-state pointer (done / active / next).
+See `HANDOFF.md` for the current-state pointer (done / active / next), and
+[`log/README.md`](log/README.md) for phase reports.
 
 ---
 
@@ -594,10 +596,13 @@ efc-model-refactor/
     io.py config.py surface.py features.py build.py predict.py plotting.py compare_scalars.py paths.py
   predict_with_saved_cumulative70_models.py   # Stage-2 contract reference (not maintained)
   model_artifacts/             # 8 bundles (git-ignored) + manifest.json (tracked)
-  slurm/                       # example Slurm submission scripts (single case)
+  examples/                    # campaign configuration examples
+  slurm/                       # example single-case and ensemble batch scripts
+  tests/                       # focused regression and interface tests
   clm_ref/                     # frozen CLM reference (do not edit)
   AGENTS.md                    # agent operating rules (run-location policy, env)
   HANDOFF.md                   # current-state pointer (done / active / next)
+  log/                         # phase reports and compact evidence
   outputs/                     # git-ignored placeholder (real outputs go to efc-prediction)
 ```
 
@@ -779,7 +784,8 @@ prediction dates, active-layer count, and reference ID in a new campaign JSON.
 Use a fresh attempt and the same CLI/scripts. Optional old single-case
 `--plot`/`--compare-scalars` retain their ten-layer display default and are
 outside this generic ensemble diagnostic path. Historical ABBY production
-counts, Slurm jobs, and audits are in `ABBY_PPE2_IMPLEMENTATION.md`.
+counts, Slurm jobs, and audits are in
+[`log/ABBY_PPE2_IMPLEMENTATION.md`](log/ABBY_PPE2_IMPLEMENTATION.md).
 
 ## 13. Current limitations
 
@@ -795,7 +801,8 @@ These checks were explicitly deferred. Reuse an attempt only while its
 scientific inputs, model, implementation, and cached files are unchanged.
 Use a fresh attempt when those change, and do not edit cached products in
 place. The completed ABBY campaign has separate audit evidence in
-`ABBY_PPE2_IMPLEMENTATION.md`; that audit does not change these generic reuse
+[`log/ABBY_PPE2_IMPLEMENTATION.md`](log/ABBY_PPE2_IMPLEMENTATION.md);
+that audit does not change these generic reuse
 limitations.
 
 ## 14. Phase 06C3-B two-segment raw input (opt-in)
