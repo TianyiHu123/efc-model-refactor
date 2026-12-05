@@ -937,3 +937,36 @@ writer to that joblog. Alternatively, create a new immutable list of missing
 ordinals after verifying all prior workers have stopped. Then run `index-raw`
 to independently validate the complete population. This workflow writes no
 reference or normalized product.
+
+## 15. Reviewed combined raw input for a later consumer
+
+`audit_accepted_raw.py` verifies the completed 06C3-B raw population without
+reusing the current checkout's raw-production identity. Its required inputs
+are the two-segment campaign JSON (and its accepted 06C3-A site handoff), the
+committed `log/06C3B_RAW_SUMMARY.json`, and that site's accepted
+`raw_result_index.json`. It compares the closeout to the committed review
+revision `223d6f1`, the raw implementation hashes to producer `e05aca3`,
+all four ordered site indexes and summaries to their accepted checksums,
+and each selected raw NetCDF and sibling completion record to the original
+producer and physical/calendar schema. A full site audit selects `all`.
+The audit never writes to a raw attempt and does not run inference.
+
+Run this on a compute node in a fresh site-scoped normalization `test/attemptN`
+or `operational/attemptN`; `slurm/audit_accepted_raw.slurm` is an example
+worker to copy into that attempt. For a bounded ABBY smoke:
+
+```bash
+EFC_REPO=/pscratch/sd/t/tianyihu/efc-model-refactor
+EFC_PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
+EFC_ATTEMPT=/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/test/attempt1
+"$EFC_PYTHON" "$EFC_REPO/audit_accepted_raw.py" \
+  --campaign "$EFC_REPO/examples/06c3b_ABBY.json" \
+  --accepted-raw-summary "$EFC_REPO/log/06C3B_RAW_SUMMARY.json" \
+  --raw-index /pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_combined/operational/attempt1/raw_result_index.json \
+  --attempt "$EFC_ATTEMPT" --members g00001
+```
+
+Use a fresh attempt for a new audit: the output is
+`accepted_raw_audit.json`. Active `raw` and `index-raw` commands continue to
+check their own attempt against the executing code; this read-only consumer
+does not loosen those checks or repair accepted raw records.
