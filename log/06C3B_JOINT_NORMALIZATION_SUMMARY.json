@@ -1,0 +1,1926 @@
+{
+  "accepted_06c2_completion_summary_sha256": "b04e2dfb57cdeb2f5654aec39409a2d0f57647be59e7dedb9f4b6c79ca4e6a77",
+  "accepted_06c3a_handoff_summary_sha256": "6bc84263e539284af605f363ab1b184bae80acbbff5346113c1f296c5bb84c8f",
+  "accepted_raw_identity_correction_commit": "5f55cf627bed334e74550ee1e6664b59a2d3dac6",
+  "accepted_raw_owner_review": "accepted by owner in this kickoff; historical raw closeout status preserved",
+  "accepted_raw_summary_path": "/pscratch/sd/t/tianyihu/efc-model-refactor/log/06C3B_RAW_SUMMARY.json",
+  "accepted_raw_summary_sha256": "c4c6a12e25e8f1bed435489ea06ae27ea6b12ad28477202627bb285b3f70fdad",
+  "baseline_revision": "223d6f195a7036e4038d829c32858010a651ea6f",
+  "deviations": [],
+  "executed_normalization_implementation_sha256": {
+    "elm/accepted_raw.py": "c3ba1eaec089a2c74bbe94c68ef16db1409b9d17354c0e67ad3c307bd4b56e2c",
+    "elm/campaign.py": "1c564964b224c35cb439b080d350314e84b08b862289249bab57254227380a69",
+    "elm/combined_raw.py": "a43f3ceda6afdabb8a46c159c362142e27c9e3bf5a707675019718f660f2f568",
+    "elm/joint_normalization.py": "54b73a7c4e4175f7a9e2a33e5451440a1ac5b123ef662d93a400220b4d3a9e1e",
+    "elm/normalize.py": "da4b81fbfa40cb8dc868104f1b57aff417e02515141417c4c3d8347beae50cf1",
+    "ensemble_efc.py": "591cd2c209e62557357d3f199ae049ee633a0389d861ea5556d31ec95976fa72"
+  },
+  "failures": [],
+  "historical_layer_days": 104652800,
+  "interpreter": "/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python",
+  "layer_days_total": 179404800,
+  "lignin_bundle_sha256": "e154c6e07fd9b4184269dfc61b590e22cf7f98a572af0710a9bd919721024df3",
+  "members_expected_total": 4096,
+  "members_failed_total": 0,
+  "members_normalized_total": 4096,
+  "model_manifest_sha256": "9e44044603d7491f38d5aff2788d77c234f60af42d062f6228c392e492d4db5c",
+  "normalization_runtime_git_head": "5f55cf627bed334e74550ee1e6664b59a2d3dac6",
+  "normalized_netcdf_bytes_total": 1654988800,
+  "output_root": "/pscratch/sd/t/tianyihu/efc-prediction",
+  "phase": "06C3-B joint normalization",
+  "pilot": {
+    "attempt": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/test/attempt3",
+    "full_reference_member_count": 1024,
+    "job": {
+      "elapsed": "00:02:08",
+      "exit_code": "0:0",
+      "job_id": 62674125,
+      "peak_batch_rss_kb": 3595124,
+      "state": "COMPLETED"
+    },
+    "normalized_file_bytes": 404050,
+    "normalized_members": [
+      "g00001",
+      "g00513",
+      "g01024"
+    ],
+    "reference_sha256": "1eb0064b1b3ba873d4ff0d7371442d7a7b6f311efe2df3e44f6158119fd71e7c",
+    "site": "ABBY",
+    "slurm_request": {
+      "account": "m4803",
+      "constraint": "cpu",
+      "cpus": 2,
+      "memory": "8G",
+      "qos": "shared",
+      "walltime": "00:30:00"
+    },
+    "stage_elapsed": {
+      "freeze": "1:41.87",
+      "normalize_first_three": "0:08.26",
+      "reuse_validate_three": "0:03.42"
+    }
+  },
+  "production_request": {
+    "account": "m4803",
+    "command": "production (freeze-combined, normalize-combined, index-combined, diagnostics-combined)",
+    "concurrent_site_jobs_max": 4,
+    "constraint": "cpu",
+    "cpus_per_site_job": 2,
+    "memory_per_site_job": "8G",
+    "qos": "shared",
+    "walltime": "01:30:00",
+    "worker_script": "slurm/joint_normalization.slurm"
+  },
+  "raw_producer_environment": {
+    "joblib": "1.5.3",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "python": "3.11.16",
+    "scikit_learn": "1.9.0",
+    "xarray": "2026.7.0"
+  },
+  "raw_producer_revision": "e05aca349428582e3016a314726a9c0dc882a5a3",
+  "references_frozen": 4,
+  "runtime_environment": {
+    "cftime": "1.6.5",
+    "git_head_at_run": "5f55cf627bed334e74550ee1e6664b59a2d3dac6",
+    "netCDF4": "1.7.4",
+    "numpy": "1.26.4",
+    "python": "3.11.16",
+    "python_executable": "/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python",
+    "scipy": "1.17.1",
+    "xarray": "2026.7.0"
+  },
+  "schema": {
+    "calendar": "noleap",
+    "dtype": "float64",
+    "end": "2024-12-31",
+    "phase_slices_zero_based_half_open": {
+      "historical": [
+        1825,
+        4380
+      ],
+      "spinup": [
+        0,
+        1825
+      ]
+    },
+    "shape_per_member": [
+      4380,
+      10
+    ],
+    "soil_layer_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "spinup_predictor_dates_are_synthetic": true,
+    "start": "2013-01-01",
+    "variable": "lignin_mean_minmax",
+    "warmup_days": 365
+  },
+  "sites": [
+    {
+      "accepted_raw_attempt": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_combined/operational/attempt1",
+      "accepted_raw_index_path": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_combined/operational/attempt1/raw_result_index.json",
+      "accepted_raw_index_sha256": "d8ddb57d04453df4502f05031007c40c8ff64f94b615f0409e1adafdffa7a39a",
+      "accepted_raw_site_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_combined/operational/attempt1/raw_result_summary.json",
+      "accepted_raw_site_summary_sha256": "95877551fc188cc6f1d58c67f5951f097de3b72336938d5ddbc56d099cb48240",
+      "attempt": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/operational/attempt1",
+      "audit_job": {
+        "elapsed": "00:01:09",
+        "exit_code": "0:0",
+        "job_id": 62672704,
+        "peak_batch_rss_kb": 1609904,
+        "state": "COMPLETED"
+      },
+      "audit_path": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/test/attempt2/accepted_raw_audit.json",
+      "audit_sha256": "51da79de4ca48c9c32c24ad3cecd17daf1b546fdc4b642d31369316e863dfe85",
+      "control_case": "ABBY_06c2_native10x7",
+      "diagnostic_files_sha256": {
+        "boundary_changes.csv": "6c07149729576a114323b54dff10f9c7dc1f99fec48b5e65638ab670300f994c",
+        "layer_phase_summary.csv": "5836220af3251f3202e4f6710d231649635571d7deaba88f42a841cf7aac5a69",
+        "member_layer_phase.csv": "46cd92bbead28013b1e717983388ca0c28d0e58dbfb9d1cb2bce4157c0c853a8",
+        "representative_monthly.csv": "ca197bf2737c824dcc1c04a0abb96c482bc4465abd70a985538e94192c62e37f",
+        "representative_series.csv": "bcb2b9bab5f8165f10f9bac6d0ef092221d0a8d5b8cc17ff9ad287971af00a34",
+        "representative_series.png": "c6f3ceef2b1f6bb2528baefd0976e4070837c919dec82c7271c2a2b5ee8c0d8b"
+      },
+      "diagnostic_key_findings": {
+        "historical_occupied_joint_range_min": 0.8308023517363161,
+        "largest_cycle_wrap": {
+          "absolute": 0.6998143796973897,
+          "member_id": "g00421",
+          "ordinary_adjacent_absolute_q975": 0.09136304770153146,
+          "soil_layer": 3,
+          "value": 0.6998143796973897
+        },
+        "largest_historical_transition": {
+          "absolute": 0.6998143796973897,
+          "member_id": "g00421",
+          "ordinary_adjacent_absolute_q975": 0.09136304770153146,
+          "soil_layer": 3,
+          "value": 0.6998143796973897
+        },
+        "spinup_lower_bound_layers": 5,
+        "spinup_occupied_joint_range_min": 0.9946266961675571,
+        "spinup_upper_bound_layers": 8
+      },
+      "diagnostic_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/operational/attempt1/diagnostics/diagnostic_summary.json",
+      "diagnostic_summary_sha256": "e10cbeee3297a3cba34f83ac7ad876edae6952e0742d7655c1459948879caa95",
+      "failures": [],
+      "git_status_porcelain_at_freeze": [
+        " M README.md",
+        " M ensemble_efc.py",
+        " M log/README.md",
+        " M tests/test_accepted_raw.py",
+        "?? elm/joint_diagnostics.py",
+        "?? elm/joint_normalization.py",
+        "?? log/06C3B_JOINT_NORMALIZATION_CLOSEOUT.md",
+        "?? slurm/joint_normalization.slurm"
+      ],
+      "members_expected": 1024,
+      "members_failed": 0,
+      "members_normalized": 1024,
+      "neon_csv_sha256": "cf74b4002fe3902612571837e660c4e73bfe2ce8ff9fb4171b3f55862849a69b",
+      "normalization_consumer": {
+        "cftime": "1.6.5",
+        "git_head_at_run": "5f55cf627bed334e74550ee1e6664b59a2d3dac6",
+        "implementation_sha256": {
+          "elm/accepted_raw.py": "c3ba1eaec089a2c74bbe94c68ef16db1409b9d17354c0e67ad3c307bd4b56e2c",
+          "elm/campaign.py": "1c564964b224c35cb439b080d350314e84b08b862289249bab57254227380a69",
+          "elm/combined_raw.py": "a43f3ceda6afdabb8a46c159c362142e27c9e3bf5a707675019718f660f2f568",
+          "elm/joint_normalization.py": "54b73a7c4e4175f7a9e2a33e5451440a1ac5b123ef662d93a400220b4d3a9e1e",
+          "elm/normalize.py": "da4b81fbfa40cb8dc868104f1b57aff417e02515141417c4c3d8347beae50cf1",
+          "ensemble_efc.py": "591cd2c209e62557357d3f199ae049ee633a0389d861ea5556d31ec95976fa72"
+        },
+        "netCDF4": "1.7.4",
+        "numpy": "1.26.4",
+        "python": "3.11.16",
+        "python_executable": "/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python",
+        "scipy": "1.17.1",
+        "xarray": "2026.7.0"
+      },
+      "normalization_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/operational/attempt1/normalization_summary.json",
+      "normalization_summary_sha256": "cae97f95ddf74f935a5a27c80a16afe704b842416f141b90206676fafa5f327f",
+      "normalized_file_bytes": 404050,
+      "normalized_index_path": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/operational/attempt1/result_index.json",
+      "normalized_index_sha256": "04bd241b10afdd18508435f1488695b3f26f591f961df304b2c2190db50e952f",
+      "normalized_netcdf_bytes": 413747200,
+      "production_job": {
+        "elapsed": "00:05:06",
+        "exit_code": "0:0",
+        "job_id": 62674941,
+        "peak_batch_rss_kb": 5381848,
+        "state": "COMPLETED"
+      },
+      "raw_member_sha256_count": 1024,
+      "reference_id": "ABBY-lignin-joint-06c3-v1",
+      "reference_layer_bounds": [
+        {
+          "lower": 0.0015227244029217008,
+          "lower_at": {
+            "member_id": "g00819",
+            "meteorological_year": 2022,
+            "phase": "spinup",
+            "prediction_index": 1734,
+            "predictor_date": "2017-10-02",
+            "predictor_year": 2017,
+            "sample_row": 819,
+            "soil_layer": 1,
+            "source_model_date": "0210-10-02",
+            "source_model_year": "0210"
+          },
+          "soil_layer": 1,
+          "soil_node_depth_cm": 0.7100635208189487,
+          "upper": 0.003420404541091771,
+          "upper_at": {
+            "member_id": "g00868",
+            "meteorological_year": 2019,
+            "phase": "spinup",
+            "prediction_index": 585,
+            "predictor_date": "2014-08-09",
+            "predictor_year": 2014,
+            "sample_row": 868,
+            "soil_layer": 1,
+            "source_model_date": "0207-08-09",
+            "source_model_year": "0207"
+          }
+        },
+        {
+          "lower": 0.0019239189621861963,
+          "lower_at": {
+            "member_id": "g00210",
+            "meteorological_year": 2020,
+            "phase": "historical",
+            "prediction_index": 2722,
+            "predictor_date": "2020-06-17",
+            "predictor_year": 2020,
+            "sample_row": 210,
+            "soil_layer": 2,
+            "source_model_date": "2020-06-17",
+            "source_model_year": "2020"
+          },
+          "soil_layer": 2,
+          "soil_node_depth_cm": 2.7924999594688416,
+          "upper": 0.0034204112213695485,
+          "upper_at": {
+            "member_id": "g00003",
+            "meteorological_year": 2019,
+            "phase": "spinup",
+            "prediction_index": 614,
+            "predictor_date": "2014-09-07",
+            "predictor_year": 2014,
+            "sample_row": 3,
+            "soil_layer": 2,
+            "source_model_date": "0207-09-07",
+            "source_model_year": "0207"
+          }
+        },
+        {
+          "lower": 0.0017496105960055925,
+          "lower_at": {
+            "member_id": "g00686",
+            "meteorological_year": 2019,
+            "phase": "spinup",
+            "prediction_index": 718,
+            "predictor_date": "2014-12-20",
+            "predictor_year": 2014,
+            "sample_row": 686,
+            "soil_layer": 3,
+            "source_model_date": "0207-12-20",
+            "source_model_year": "0207"
+          },
+          "soil_layer": 3,
+          "soil_node_depth_cm": 6.225857511162758,
+          "upper": 0.0032037059833181607,
+          "upper_at": {
+            "member_id": "g00415",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 159,
+            "predictor_date": "2013-06-09",
+            "predictor_year": 2013,
+            "sample_row": 415,
+            "soil_layer": 3,
+            "source_model_date": "0206-06-09",
+            "source_model_year": "0206"
+          }
+        },
+        {
+          "lower": 0.0014847785372718852,
+          "lower_at": {
+            "member_id": "g00877",
+            "meteorological_year": 2019,
+            "phase": "spinup",
+            "prediction_index": 659,
+            "predictor_date": "2014-10-22",
+            "predictor_year": 2014,
+            "sample_row": 877,
+            "soil_layer": 4,
+            "source_model_date": "0207-10-22",
+            "source_model_year": "0207"
+          },
+          "soil_layer": 4,
+          "soil_node_depth_cm": 11.886506527662277,
+          "upper": 0.0032006641748163842,
+          "upper_at": {
+            "member_id": "g00705",
+            "meteorological_year": 2018,
+            "phase": "historical",
+            "prediction_index": 1984,
+            "predictor_date": "2018-06-09",
+            "predictor_year": 2018,
+            "sample_row": 705,
+            "soil_layer": 4,
+            "source_model_date": "2018-06-09",
+            "source_model_year": "2018"
+          }
+        },
+        {
+          "lower": 0.001172071177910138,
+          "lower_at": {
+            "member_id": "g01009",
+            "meteorological_year": 2019,
+            "phase": "historical",
+            "prediction_index": 2498,
+            "predictor_date": "2019-11-05",
+            "predictor_year": 2019,
+            "sample_row": 1009,
+            "soil_layer": 5,
+            "source_model_date": "2019-11-05",
+            "source_model_year": "2019"
+          },
+          "soil_layer": 5,
+          "soil_node_depth_cm": 21.219339966773987,
+          "upper": 0.002148186346963296,
+          "upper_at": {
+            "member_id": "g00425",
+            "meteorological_year": 2020,
+            "phase": "spinup",
+            "prediction_index": 1086,
+            "predictor_date": "2015-12-23",
+            "predictor_year": 2015,
+            "sample_row": 425,
+            "soil_layer": 5,
+            "source_model_date": "0208-12-23",
+            "source_model_year": "0208"
+          }
+        },
+        {
+          "lower": 0.0011708789328658557,
+          "lower_at": {
+            "member_id": "g00311",
+            "meteorological_year": 2019,
+            "phase": "spinup",
+            "prediction_index": 609,
+            "predictor_date": "2014-09-02",
+            "predictor_year": 2014,
+            "sample_row": 311,
+            "soil_layer": 6,
+            "source_model_date": "0207-09-02",
+            "source_model_year": "0207"
+          },
+          "soil_layer": 6,
+          "soil_node_depth_cm": 36.60658001899719,
+          "upper": 0.0021575768627377125,
+          "upper_at": {
+            "member_id": "g00470",
+            "meteorological_year": 2022,
+            "phase": "spinup",
+            "prediction_index": 1687,
+            "predictor_date": "2017-08-16",
+            "predictor_year": 2017,
+            "sample_row": 470,
+            "soil_layer": 6,
+            "source_model_date": "0210-08-16",
+            "source_model_year": "0210"
+          }
+        },
+        {
+          "lower": 0.0014682076750467661,
+          "lower_at": {
+            "member_id": "g00693",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4137,
+            "predictor_date": "2024-05-03",
+            "predictor_year": 2024,
+            "sample_row": 693,
+            "soil_layer": 7,
+            "source_model_date": "2024-05-03",
+            "source_model_year": "2024"
+          },
+          "soil_layer": 7,
+          "soil_node_depth_cm": 61.97584867477417,
+          "upper": 0.002240932685692941,
+          "upper_at": {
+            "member_id": "g00897",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 105,
+            "predictor_date": "2013-04-16",
+            "predictor_year": 2013,
+            "sample_row": 897,
+            "soil_layer": 7,
+            "source_model_date": "0206-04-16",
+            "source_model_year": "0206"
+          }
+        },
+        {
+          "lower": 0.0006645048713921535,
+          "lower_at": {
+            "member_id": "g00597",
+            "meteorological_year": 2022,
+            "phase": "spinup",
+            "prediction_index": 1638,
+            "predictor_date": "2017-06-28",
+            "predictor_year": 2017,
+            "sample_row": 597,
+            "soil_layer": 8,
+            "source_model_date": "0210-06-28",
+            "source_model_year": "0210"
+          },
+          "soil_layer": 8,
+          "soil_node_depth_cm": 103.80270481109619,
+          "upper": 0.0009841476877465451,
+          "upper_at": {
+            "member_id": "g00596",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 288,
+            "predictor_date": "2013-10-16",
+            "predictor_year": 2013,
+            "sample_row": 596,
+            "soil_layer": 8,
+            "source_model_date": "0206-10-16",
+            "source_model_year": "0206"
+          }
+        },
+        {
+          "lower": 0.0006815154406446596,
+          "lower_at": {
+            "member_id": "g00794",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4370,
+            "predictor_date": "2024-12-22",
+            "predictor_year": 2024,
+            "sample_row": 794,
+            "soil_layer": 9,
+            "source_model_date": "2024-12-22",
+            "source_model_year": "2024"
+          },
+          "soil_layer": 9,
+          "soil_node_depth_cm": 172.76352643966675,
+          "upper": 0.001137269578811248,
+          "upper_at": {
+            "member_id": "g00475",
+            "meteorological_year": 2021,
+            "phase": "historical",
+            "prediction_index": 3251,
+            "predictor_date": "2021-11-28",
+            "predictor_year": 2021,
+            "sample_row": 475,
+            "soil_layer": 9,
+            "source_model_date": "2021-11-28",
+            "source_model_year": "2021"
+          }
+        },
+        {
+          "lower": 0.0006924090821788311,
+          "lower_at": {
+            "member_id": "g00292",
+            "meteorological_year": 2022,
+            "phase": "historical",
+            "prediction_index": 3491,
+            "predictor_date": "2022-07-26",
+            "predictor_year": 2022,
+            "sample_row": 292,
+            "soil_layer": 10,
+            "source_model_date": "2022-07-26",
+            "source_model_year": "2022"
+          },
+          "soil_layer": 10,
+          "soil_node_depth_cm": 286.4607095718384,
+          "upper": 0.0009653320029331334,
+          "upper_at": {
+            "member_id": "g00847",
+            "meteorological_year": 2019,
+            "phase": "spinup",
+            "prediction_index": 460,
+            "predictor_date": "2014-04-06",
+            "predictor_year": 2014,
+            "sample_row": 847,
+            "soil_layer": 10,
+            "source_model_date": "0207-04-06",
+            "source_model_year": "0207"
+          }
+        }
+      ],
+      "reference_path": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/operational/attempt1/shared_reference.json",
+      "reference_sha256": "3916b45e0957d908a3549e5770f0c42c50bfeb4156a17924045409ff7c39292c",
+      "reference_version": "shared-minmax-v1",
+      "scheduler_stderr": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/operational/attempt1/production_62674941.err",
+      "scheduler_stdout": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/operational/attempt1/production_62674941.out",
+      "schema": {
+        "calendar": "noleap",
+        "dtype": "float64",
+        "end": "2024-12-31",
+        "phase_slices": {
+          "historical": [
+            1825,
+            4380
+          ],
+          "spinup": [
+            0,
+            1825
+          ]
+        },
+        "shape": [
+          4380,
+          10
+        ],
+        "soil_node_depth_cm": [
+          0.7100635208189487,
+          2.7924999594688416,
+          6.225857511162758,
+          11.886506527662277,
+          21.219339966773987,
+          36.60658001899719,
+          61.97584867477417,
+          103.80270481109619,
+          172.76352643966675,
+          286.4607095718384
+        ],
+        "start": "2013-01-01",
+        "variable": "lignin_mean_minmax"
+      },
+      "site": "ABBY",
+      "source_accepted_inventory_sha256": "7ab55f88dc4ed9179254e1200f12293f24c70ea6e70445c698b33ac329af84b7",
+      "source_config_sha256": "2cfed0eb4264e360934367bd77a52b737a76a4cb7a72010aa8a1954e06c60dec",
+      "source_site_handoff_sha256": "e620a370066c0c7227bf6d667983789fe2bef95d00e810938425b3af85fbc469",
+      "submitted_script": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/06c3b_joint_normalization/operational/attempt1/joint_normalization.slurm",
+      "surface_sha256": "554a92d71875efdbcc6803fb3d8fc521f59d4ad44c0419313298b3dd8fcedc95"
+    },
+    {
+      "accepted_raw_attempt": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_combined/operational/attempt1",
+      "accepted_raw_index_path": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_combined/operational/attempt1/raw_result_index.json",
+      "accepted_raw_index_sha256": "7f2be598ee5075153e112381cbd4e70a0861157065402b3de396f85b0e83b341",
+      "accepted_raw_site_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_combined/operational/attempt1/raw_result_summary.json",
+      "accepted_raw_site_summary_sha256": "76de4931c83ed8920d51759c525f777c6f4f5e1692c24f133b0d8559ab930fd2",
+      "attempt": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/operational/attempt1",
+      "audit_job": {
+        "elapsed": "00:01:26",
+        "exit_code": "0:0",
+        "job_id": 62672705,
+        "peak_batch_rss_kb": 4498044,
+        "state": "COMPLETED"
+      },
+      "audit_path": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/test/attempt1/accepted_raw_audit.json",
+      "audit_sha256": "1289190c7cfbe3557f564c5150879dff040ba579e29f27fb31ca8712f62f7918",
+      "control_case": "JERC_06c2_native10x7",
+      "diagnostic_files_sha256": {
+        "boundary_changes.csv": "fa45949aabf4645f57d2d14fcf693ff6d3993899a586f8baf97fdeb98e15102b",
+        "layer_phase_summary.csv": "771ead6139ddddf95c8e4755e572c7113f1cf4c4c909a063c4bbbb96a163abc5",
+        "member_layer_phase.csv": "e01b87756e4b2cac6d576d2f945cd8c590e522f3aaa971e984ce978411ec2bff",
+        "representative_monthly.csv": "767f74c911801f3bef368398efc7882b100a6ee067e2674fb17c8d902644e25c",
+        "representative_series.csv": "c5bd7e079f72640f8bb6816114a6eeea530f5245c2020499dad299a8405166e7",
+        "representative_series.png": "2de4a1bb9d8f34ff7013f4fbd3f5a0b4b9f2c4cace26f5537e3a6307139b85d9"
+      },
+      "diagnostic_key_findings": {
+        "historical_occupied_joint_range_min": 0.9971616340187283,
+        "largest_cycle_wrap": {
+          "absolute": 0.5734460740763009,
+          "member_id": "g00459",
+          "ordinary_adjacent_absolute_q975": 0.009300111856609228,
+          "soil_layer": 9,
+          "value": -0.5734460740763009
+        },
+        "largest_historical_transition": {
+          "absolute": 0.47101526026042356,
+          "member_id": "g00119",
+          "ordinary_adjacent_absolute_q975": 0.02469687346389584,
+          "soil_layer": 8,
+          "value": -0.47101526026042356
+        },
+        "spinup_lower_bound_layers": 3,
+        "spinup_occupied_joint_range_min": 0.7477034497486992,
+        "spinup_upper_bound_layers": 3
+      },
+      "diagnostic_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/operational/attempt1/diagnostics/diagnostic_summary.json",
+      "diagnostic_summary_sha256": "a801066ee50e614f99ac51f5ed5431a662ddc02c20eee9e6f9441d8fc42cde37",
+      "failures": [],
+      "git_status_porcelain_at_freeze": [
+        " M README.md",
+        " M ensemble_efc.py",
+        " M log/README.md",
+        " M tests/test_accepted_raw.py",
+        "?? elm/joint_diagnostics.py",
+        "?? elm/joint_normalization.py",
+        "?? log/06C3B_JOINT_NORMALIZATION_CLOSEOUT.md",
+        "?? slurm/joint_normalization.slurm"
+      ],
+      "members_expected": 1024,
+      "members_failed": 0,
+      "members_normalized": 1024,
+      "neon_csv_sha256": "065246b5756cf1c5f7dd4afaaffdab1fd349a2b027d49371bd27bfbe1a7368e5",
+      "normalization_consumer": {
+        "cftime": "1.6.5",
+        "git_head_at_run": "5f55cf627bed334e74550ee1e6664b59a2d3dac6",
+        "implementation_sha256": {
+          "elm/accepted_raw.py": "c3ba1eaec089a2c74bbe94c68ef16db1409b9d17354c0e67ad3c307bd4b56e2c",
+          "elm/campaign.py": "1c564964b224c35cb439b080d350314e84b08b862289249bab57254227380a69",
+          "elm/combined_raw.py": "a43f3ceda6afdabb8a46c159c362142e27c9e3bf5a707675019718f660f2f568",
+          "elm/joint_normalization.py": "54b73a7c4e4175f7a9e2a33e5451440a1ac5b123ef662d93a400220b4d3a9e1e",
+          "elm/normalize.py": "da4b81fbfa40cb8dc868104f1b57aff417e02515141417c4c3d8347beae50cf1",
+          "ensemble_efc.py": "591cd2c209e62557357d3f199ae049ee633a0389d861ea5556d31ec95976fa72"
+        },
+        "netCDF4": "1.7.4",
+        "numpy": "1.26.4",
+        "python": "3.11.16",
+        "python_executable": "/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python",
+        "scipy": "1.17.1",
+        "xarray": "2026.7.0"
+      },
+      "normalization_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/operational/attempt1/normalization_summary.json",
+      "normalization_summary_sha256": "9ab0b8fa8cc3be104d4fdae4097ced3c21e81c5c4ffc33229c2d3b32f897e28f",
+      "normalized_file_bytes": 404050,
+      "normalized_index_path": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/operational/attempt1/result_index.json",
+      "normalized_index_sha256": "ef415c42dc6f617b034d7ac733b23d0156b1fa3b9aafba616e08be3ee1b96233",
+      "normalized_netcdf_bytes": 413747200,
+      "production_job": {
+        "elapsed": "00:04:33",
+        "exit_code": "0:0",
+        "job_id": 62674942,
+        "peak_batch_rss_kb": 5375868,
+        "state": "COMPLETED"
+      },
+      "raw_member_sha256_count": 1024,
+      "reference_id": "JERC-lignin-joint-06c3-v1",
+      "reference_layer_bounds": [
+        {
+          "lower": 0.00240017263662204,
+          "lower_at": {
+            "member_id": "g00415",
+            "meteorological_year": 2023,
+            "phase": "historical",
+            "prediction_index": 3865,
+            "predictor_date": "2023-08-04",
+            "predictor_year": 2023,
+            "sample_row": 415,
+            "soil_layer": 1,
+            "source_model_date": "2023-08-04",
+            "source_model_year": "2023"
+          },
+          "soil_layer": 1,
+          "soil_node_depth_cm": 0.7100635208189487,
+          "upper": 0.0029163889288516165,
+          "upper_at": {
+            "member_id": "g00520",
+            "meteorological_year": 2019,
+            "phase": "historical",
+            "prediction_index": 2473,
+            "predictor_date": "2019-10-11",
+            "predictor_year": 2019,
+            "sample_row": 520,
+            "soil_layer": 1,
+            "source_model_date": "2019-10-11",
+            "source_model_year": "2019"
+          }
+        },
+        {
+          "lower": 0.002396207463526104,
+          "lower_at": {
+            "member_id": "g00331",
+            "meteorological_year": 2022,
+            "phase": "spinup",
+            "prediction_index": 1656,
+            "predictor_date": "2017-07-16",
+            "predictor_year": 2017,
+            "sample_row": 331,
+            "soil_layer": 2,
+            "source_model_date": "0210-07-16",
+            "source_model_year": "0210"
+          },
+          "soil_layer": 2,
+          "soil_node_depth_cm": 2.7924999594688416,
+          "upper": 0.003098552209474712,
+          "upper_at": {
+            "member_id": "g00866",
+            "meteorological_year": 2021,
+            "phase": "spinup",
+            "prediction_index": 1287,
+            "predictor_date": "2016-07-12",
+            "predictor_year": 2016,
+            "sample_row": 866,
+            "soil_layer": 2,
+            "source_model_date": "0209-07-12",
+            "source_model_year": "0209"
+          }
+        },
+        {
+          "lower": 0.0020979511281114835,
+          "lower_at": {
+            "member_id": "g00756",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4082,
+            "predictor_date": "2024-03-09",
+            "predictor_year": 2024,
+            "sample_row": 756,
+            "soil_layer": 3,
+            "source_model_date": "2024-03-09",
+            "source_model_year": "2024"
+          },
+          "soil_layer": 3,
+          "soil_node_depth_cm": 6.225857511162758,
+          "upper": 0.003305755433565462,
+          "upper_at": {
+            "member_id": "g00866",
+            "meteorological_year": 2023,
+            "phase": "historical",
+            "prediction_index": 3981,
+            "predictor_date": "2023-11-28",
+            "predictor_year": 2023,
+            "sample_row": 866,
+            "soil_layer": 3,
+            "source_model_date": "2023-11-28",
+            "source_model_year": "2023"
+          }
+        },
+        {
+          "lower": 0.0017853255878136453,
+          "lower_at": {
+            "member_id": "g00565",
+            "meteorological_year": 2021,
+            "phase": "spinup",
+            "prediction_index": 1267,
+            "predictor_date": "2016-06-22",
+            "predictor_year": 2016,
+            "sample_row": 565,
+            "soil_layer": 4,
+            "source_model_date": "0209-06-22",
+            "source_model_year": "0209"
+          },
+          "soil_layer": 4,
+          "soil_node_depth_cm": 11.886506527662277,
+          "upper": 0.0032384906818799532,
+          "upper_at": {
+            "member_id": "g00602",
+            "meteorological_year": 2023,
+            "phase": "historical",
+            "prediction_index": 3974,
+            "predictor_date": "2023-11-21",
+            "predictor_year": 2023,
+            "sample_row": 602,
+            "soil_layer": 4,
+            "source_model_date": "2023-11-21",
+            "source_model_year": "2023"
+          }
+        },
+        {
+          "lower": 0.0016635191469252248,
+          "lower_at": {
+            "member_id": "g00467",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4096,
+            "predictor_date": "2024-03-23",
+            "predictor_year": 2024,
+            "sample_row": 467,
+            "soil_layer": 5,
+            "source_model_date": "2024-03-23",
+            "source_model_year": "2024"
+          },
+          "soil_layer": 5,
+          "soil_node_depth_cm": 21.219339966773987,
+          "upper": 0.0032773312376237064,
+          "upper_at": {
+            "member_id": "g00273",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4082,
+            "predictor_date": "2024-03-09",
+            "predictor_year": 2024,
+            "sample_row": 273,
+            "soil_layer": 5,
+            "source_model_date": "2024-03-09",
+            "source_model_year": "2024"
+          }
+        },
+        {
+          "lower": 0.0013603242142290234,
+          "lower_at": {
+            "member_id": "g00642",
+            "meteorological_year": 2023,
+            "phase": "historical",
+            "prediction_index": 4009,
+            "predictor_date": "2023-12-26",
+            "predictor_year": 2023,
+            "sample_row": 642,
+            "soil_layer": 6,
+            "source_model_date": "2023-12-26",
+            "source_model_year": "2023"
+          },
+          "soil_layer": 6,
+          "soil_node_depth_cm": 36.60658001899719,
+          "upper": 0.0033323575635300193,
+          "upper_at": {
+            "member_id": "g00240",
+            "meteorological_year": 2023,
+            "phase": "historical",
+            "prediction_index": 3981,
+            "predictor_date": "2023-11-28",
+            "predictor_year": 2023,
+            "sample_row": 240,
+            "soil_layer": 6,
+            "source_model_date": "2023-11-28",
+            "source_model_year": "2023"
+          }
+        },
+        {
+          "lower": 0.0013398674431515135,
+          "lower_at": {
+            "member_id": "g00150",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4068,
+            "predictor_date": "2024-02-23",
+            "predictor_year": 2024,
+            "sample_row": 150,
+            "soil_layer": 7,
+            "source_model_date": "2024-02-23",
+            "source_model_year": "2024"
+          },
+          "soil_layer": 7,
+          "soil_node_depth_cm": 61.97584867477417,
+          "upper": 0.0033523619093151226,
+          "upper_at": {
+            "member_id": "g00273",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 230,
+            "predictor_date": "2013-08-19",
+            "predictor_year": 2013,
+            "sample_row": 273,
+            "soil_layer": 7,
+            "source_model_date": "0206-08-19",
+            "source_model_year": "0206"
+          }
+        },
+        {
+          "lower": 0.0006715144451202631,
+          "lower_at": {
+            "member_id": "g00228",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4099,
+            "predictor_date": "2024-03-26",
+            "predictor_year": 2024,
+            "sample_row": 228,
+            "soil_layer": 8,
+            "source_model_date": "2024-03-26",
+            "source_model_year": "2024"
+          },
+          "soil_layer": 8,
+          "soil_node_depth_cm": 103.80270481109619,
+          "upper": 0.002530852930032115,
+          "upper_at": {
+            "member_id": "g01008",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4356,
+            "predictor_date": "2024-12-08",
+            "predictor_year": 2024,
+            "sample_row": 1008,
+            "soil_layer": 8,
+            "source_model_date": "2024-12-08",
+            "source_model_year": "2024"
+          }
+        },
+        {
+          "lower": 0.0006884915686075352,
+          "lower_at": {
+            "member_id": "g00702",
+            "meteorological_year": 2021,
+            "phase": "spinup",
+            "prediction_index": 1230,
+            "predictor_date": "2016-05-16",
+            "predictor_year": 2016,
+            "sample_row": 702,
+            "soil_layer": 9,
+            "source_model_date": "0209-05-16",
+            "source_model_year": "0209"
+          },
+          "soil_layer": 9,
+          "soil_node_depth_cm": 172.76352643966675,
+          "upper": 0.002488795541442081,
+          "upper_at": {
+            "member_id": "g00440",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4377,
+            "predictor_date": "2024-12-29",
+            "predictor_year": 2024,
+            "sample_row": 440,
+            "soil_layer": 9,
+            "source_model_date": "2024-12-29",
+            "source_model_year": "2024"
+          }
+        },
+        {
+          "lower": 0.0006888039593969403,
+          "lower_at": {
+            "member_id": "g00104",
+            "meteorological_year": 2021,
+            "phase": "historical",
+            "prediction_index": 3067,
+            "predictor_date": "2021-05-28",
+            "predictor_year": 2021,
+            "sample_row": 104,
+            "soil_layer": 10,
+            "source_model_date": "2021-05-28",
+            "source_model_year": "2021"
+          },
+          "soil_layer": 10,
+          "soil_node_depth_cm": 286.4607095718384,
+          "upper": 0.0024954097265230337,
+          "upper_at": {
+            "member_id": "g00013",
+            "meteorological_year": 2019,
+            "phase": "spinup",
+            "prediction_index": 569,
+            "predictor_date": "2014-07-24",
+            "predictor_year": 2014,
+            "sample_row": 13,
+            "soil_layer": 10,
+            "source_model_date": "0207-07-24",
+            "source_model_year": "0207"
+          }
+        }
+      ],
+      "reference_path": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/operational/attempt1/shared_reference.json",
+      "reference_sha256": "82d4bcf92e4af2774e09b6701ea66aad05521e0b574808e482d9922307074b6d",
+      "reference_version": "shared-minmax-v1",
+      "scheduler_stderr": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/operational/attempt1/production_62674942.err",
+      "scheduler_stdout": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/operational/attempt1/production_62674942.out",
+      "schema": {
+        "calendar": "noleap",
+        "dtype": "float64",
+        "end": "2024-12-31",
+        "phase_slices": {
+          "historical": [
+            1825,
+            4380
+          ],
+          "spinup": [
+            0,
+            1825
+          ]
+        },
+        "shape": [
+          4380,
+          10
+        ],
+        "soil_node_depth_cm": [
+          0.7100635208189487,
+          2.7924999594688416,
+          6.225857511162758,
+          11.886506527662277,
+          21.219339966773987,
+          36.60658001899719,
+          61.97584867477417,
+          103.80270481109619,
+          172.76352643966675,
+          286.4607095718384
+        ],
+        "start": "2013-01-01",
+        "variable": "lignin_mean_minmax"
+      },
+      "site": "JERC",
+      "source_accepted_inventory_sha256": "f61ab8d5eb4c6af42e99e6c91d1cd977a1d8b4318d081edf2ce58fd210048fe6",
+      "source_config_sha256": "fcc7d116f27339ffaf8fc0cc21bfffd5d9252e870c5e105f68e6bb8b3068d7dc",
+      "source_site_handoff_sha256": "7aa5cbbab15db5b5eb000f4ff6942e248838329a7b13474add565c1060155c2b",
+      "submitted_script": "/pscratch/sd/t/tianyihu/efc-prediction/JERC/06c3b_joint_normalization/operational/attempt1/joint_normalization.slurm",
+      "surface_sha256": "aaab622bf7e0b2cba21b1c4f50cff5774b94eb9aa08c46e8a16715a2e3814d81"
+    },
+    {
+      "accepted_raw_attempt": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_combined/operational/attempt1",
+      "accepted_raw_index_path": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_combined/operational/attempt1/raw_result_index.json",
+      "accepted_raw_index_sha256": "c71d0862607c5d65adaece727ee16f2e5c2543ca717d8cc010b50205a290eb1b",
+      "accepted_raw_site_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_combined/operational/attempt1/raw_result_summary.json",
+      "accepted_raw_site_summary_sha256": "55bd15ebc4f2a8bc5d872054420afc6b51f51b8d7b3eddae415a015f991693b2",
+      "attempt": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/operational/attempt1",
+      "audit_job": {
+        "elapsed": "00:01:29",
+        "exit_code": "0:0",
+        "job_id": 62672706,
+        "peak_batch_rss_kb": 3616868,
+        "state": "COMPLETED"
+      },
+      "audit_path": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/test/attempt1/accepted_raw_audit.json",
+      "audit_sha256": "c091d4a115e3a04d01110b2adb90e980e7093bbef3bc677c71e896fa6f6139be",
+      "control_case": "OSBS_06c2_native10x7",
+      "diagnostic_files_sha256": {
+        "boundary_changes.csv": "e778cf6940d4721de0d59e896f08e016e9e6ff6211c5ca7b6fd66b79c0731fb4",
+        "layer_phase_summary.csv": "663d61da6ecd33f9bb5525026c3e981c3ec9c9f34a11a2d8acdaf53dd24a6c46",
+        "member_layer_phase.csv": "c6332b73a42c2185d09c4632be028a5017608e42b486f4fba91d5efcaa45ff06",
+        "representative_monthly.csv": "37b2adafe57762c93ed0b5c5f73c23057c7beafc8699d77ec96914cdb39342b5",
+        "representative_series.csv": "8efa544bfa7ca3edb9d0159786d5f2bb6bf6a5a9db793a9b108d710b40ba1eb5",
+        "representative_series.png": "0f6f4ed17e9999fe2e9121c230880836bb0b219420671cf0f4a9b38ecfa6e860"
+      },
+      "diagnostic_key_findings": {
+        "historical_occupied_joint_range_min": 0.9982343788426488,
+        "largest_cycle_wrap": {
+          "absolute": 0.7794205764862734,
+          "member_id": "g00866",
+          "ordinary_adjacent_absolute_q975": 0.00861614401938364,
+          "soil_layer": 9,
+          "value": 0.7794205764862734
+        },
+        "largest_historical_transition": {
+          "absolute": 0.3381728640351639,
+          "member_id": "g00971",
+          "ordinary_adjacent_absolute_q975": 0.024086006293032397,
+          "soil_layer": 8,
+          "value": 0.3381728640351639
+        },
+        "spinup_lower_bound_layers": 4,
+        "spinup_occupied_joint_range_min": 0.9862502512559914,
+        "spinup_upper_bound_layers": 8
+      },
+      "diagnostic_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/operational/attempt1/diagnostics/diagnostic_summary.json",
+      "diagnostic_summary_sha256": "34f4dc85ffdea6660497303382105267a3b43b1a97264b63e786850b4d2ae256",
+      "failures": [],
+      "git_status_porcelain_at_freeze": [
+        " M README.md",
+        " M ensemble_efc.py",
+        " M log/README.md",
+        " M tests/test_accepted_raw.py",
+        "?? elm/joint_diagnostics.py",
+        "?? elm/joint_normalization.py",
+        "?? log/06C3B_JOINT_NORMALIZATION_CLOSEOUT.md",
+        "?? slurm/joint_normalization.slurm"
+      ],
+      "members_expected": 1024,
+      "members_failed": 0,
+      "members_normalized": 1024,
+      "neon_csv_sha256": "4e906da45cb7aa158b9b29d67862cfa5b2fdf4bb0487f60cd6cee4281a6fd6c1",
+      "normalization_consumer": {
+        "cftime": "1.6.5",
+        "git_head_at_run": "5f55cf627bed334e74550ee1e6664b59a2d3dac6",
+        "implementation_sha256": {
+          "elm/accepted_raw.py": "c3ba1eaec089a2c74bbe94c68ef16db1409b9d17354c0e67ad3c307bd4b56e2c",
+          "elm/campaign.py": "1c564964b224c35cb439b080d350314e84b08b862289249bab57254227380a69",
+          "elm/combined_raw.py": "a43f3ceda6afdabb8a46c159c362142e27c9e3bf5a707675019718f660f2f568",
+          "elm/joint_normalization.py": "54b73a7c4e4175f7a9e2a33e5451440a1ac5b123ef662d93a400220b4d3a9e1e",
+          "elm/normalize.py": "da4b81fbfa40cb8dc868104f1b57aff417e02515141417c4c3d8347beae50cf1",
+          "ensemble_efc.py": "591cd2c209e62557357d3f199ae049ee633a0389d861ea5556d31ec95976fa72"
+        },
+        "netCDF4": "1.7.4",
+        "numpy": "1.26.4",
+        "python": "3.11.16",
+        "python_executable": "/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python",
+        "scipy": "1.17.1",
+        "xarray": "2026.7.0"
+      },
+      "normalization_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/operational/attempt1/normalization_summary.json",
+      "normalization_summary_sha256": "3ba43f736d965108be16e792ae1c39258ad8b77e7e6718b61b75156571baafbe",
+      "normalized_file_bytes": 404050,
+      "normalized_index_path": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/operational/attempt1/result_index.json",
+      "normalized_index_sha256": "e492a53dbd71306294a478fa981420e4c7d40b8c874c42cabb900366c63208de",
+      "normalized_netcdf_bytes": 413747200,
+      "production_job": {
+        "elapsed": "00:04:50",
+        "exit_code": "0:0",
+        "job_id": 62674943,
+        "peak_batch_rss_kb": 5056832,
+        "state": "COMPLETED"
+      },
+      "raw_member_sha256_count": 1024,
+      "reference_id": "OSBS-lignin-joint-06c3-v1",
+      "reference_layer_bounds": [
+        {
+          "lower": 0.002300599792166416,
+          "lower_at": {
+            "member_id": "g00877",
+            "meteorological_year": 2022,
+            "phase": "historical",
+            "prediction_index": 3636,
+            "predictor_date": "2022-12-18",
+            "predictor_year": 2022,
+            "sample_row": 877,
+            "soil_layer": 1,
+            "source_model_date": "2022-12-18",
+            "source_model_year": "2022"
+          },
+          "soil_layer": 1,
+          "soil_node_depth_cm": 0.7100635208189487,
+          "upper": 0.0031527384934213983,
+          "upper_at": {
+            "member_id": "g00119",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 263,
+            "predictor_date": "2013-09-21",
+            "predictor_year": 2013,
+            "sample_row": 119,
+            "soil_layer": 1,
+            "source_model_date": "0206-09-21",
+            "source_model_year": "0206"
+          }
+        },
+        {
+          "lower": 0.002256247339702082,
+          "lower_at": {
+            "member_id": "g00071",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 94,
+            "predictor_date": "2013-04-05",
+            "predictor_year": 2013,
+            "sample_row": 71,
+            "soil_layer": 2,
+            "source_model_date": "0206-04-05",
+            "source_model_year": "0206"
+          },
+          "soil_layer": 2,
+          "soil_node_depth_cm": 2.7924999594688416,
+          "upper": 0.003193176652218612,
+          "upper_at": {
+            "member_id": "g00210",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 100,
+            "predictor_date": "2013-04-11",
+            "predictor_year": 2013,
+            "sample_row": 210,
+            "soil_layer": 2,
+            "source_model_date": "0206-04-11",
+            "source_model_year": "0206"
+          }
+        },
+        {
+          "lower": 0.0020962372752074097,
+          "lower_at": {
+            "member_id": "g00805",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 100,
+            "predictor_date": "2013-04-11",
+            "predictor_year": 2013,
+            "sample_row": 805,
+            "soil_layer": 3,
+            "source_model_date": "0206-04-11",
+            "source_model_year": "0206"
+          },
+          "soil_layer": 3,
+          "soil_node_depth_cm": 6.225857511162758,
+          "upper": 0.003353169949797864,
+          "upper_at": {
+            "member_id": "g00210",
+            "meteorological_year": 2020,
+            "phase": "spinup",
+            "prediction_index": 987,
+            "predictor_date": "2015-09-15",
+            "predictor_year": 2015,
+            "sample_row": 210,
+            "soil_layer": 3,
+            "source_model_date": "0208-09-15",
+            "source_model_year": "0208"
+          }
+        },
+        {
+          "lower": 0.0019390035901798517,
+          "lower_at": {
+            "member_id": "g00066",
+            "meteorological_year": 2023,
+            "phase": "historical",
+            "prediction_index": 3973,
+            "predictor_date": "2023-11-20",
+            "predictor_year": 2023,
+            "sample_row": 66,
+            "soil_layer": 4,
+            "source_model_date": "2023-11-20",
+            "source_model_year": "2023"
+          },
+          "soil_layer": 4,
+          "soil_node_depth_cm": 11.886506527662277,
+          "upper": 0.0034570473376751877,
+          "upper_at": {
+            "member_id": "g00701",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 101,
+            "predictor_date": "2013-04-12",
+            "predictor_year": 2013,
+            "sample_row": 701,
+            "soil_layer": 4,
+            "source_model_date": "0206-04-12",
+            "source_model_year": "0206"
+          }
+        },
+        {
+          "lower": 0.0019207423758198655,
+          "lower_at": {
+            "member_id": "g00066",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 321,
+            "predictor_date": "2013-11-18",
+            "predictor_year": 2013,
+            "sample_row": 66,
+            "soil_layer": 5,
+            "source_model_date": "0206-11-18",
+            "source_model_year": "0206"
+          },
+          "soil_layer": 5,
+          "soil_node_depth_cm": 21.219339966773987,
+          "upper": 0.003577115284632305,
+          "upper_at": {
+            "member_id": "g00273",
+            "meteorological_year": 2020,
+            "phase": "spinup",
+            "prediction_index": 963,
+            "predictor_date": "2015-08-22",
+            "predictor_year": 2015,
+            "sample_row": 273,
+            "soil_layer": 5,
+            "source_model_date": "0208-08-22",
+            "source_model_year": "0208"
+          }
+        },
+        {
+          "lower": 0.0009942458942200298,
+          "lower_at": {
+            "member_id": "g00522",
+            "meteorological_year": 2020,
+            "phase": "historical",
+            "prediction_index": 2664,
+            "predictor_date": "2020-04-20",
+            "predictor_year": 2020,
+            "sample_row": 522,
+            "soil_layer": 6,
+            "source_model_date": "2020-04-20",
+            "source_model_year": "2020"
+          },
+          "soil_layer": 6,
+          "soil_node_depth_cm": 36.60658001899719,
+          "upper": 0.0029117903361541323,
+          "upper_at": {
+            "member_id": "g00292",
+            "meteorological_year": 2020,
+            "phase": "spinup",
+            "prediction_index": 995,
+            "predictor_date": "2015-09-23",
+            "predictor_year": 2015,
+            "sample_row": 292,
+            "soil_layer": 6,
+            "source_model_date": "0208-09-23",
+            "source_model_year": "0208"
+          }
+        },
+        {
+          "lower": 0.0009732292325391487,
+          "lower_at": {
+            "member_id": "g00342",
+            "meteorological_year": 2021,
+            "phase": "historical",
+            "prediction_index": 3082,
+            "predictor_date": "2021-06-12",
+            "predictor_year": 2021,
+            "sample_row": 342,
+            "soil_layer": 7,
+            "source_model_date": "2021-06-12",
+            "source_model_year": "2021"
+          },
+          "soil_layer": 7,
+          "soil_node_depth_cm": 61.97584867477417,
+          "upper": 0.002924597723807444,
+          "upper_at": {
+            "member_id": "g00210",
+            "meteorological_year": 2020,
+            "phase": "spinup",
+            "prediction_index": 739,
+            "predictor_date": "2015-01-10",
+            "predictor_year": 2015,
+            "sample_row": 210,
+            "soil_layer": 7,
+            "source_model_date": "0208-01-10",
+            "source_model_year": "0208"
+          }
+        },
+        {
+          "lower": 0.0009724940217561882,
+          "lower_at": {
+            "member_id": "g00611",
+            "meteorological_year": 2020,
+            "phase": "historical",
+            "prediction_index": 2715,
+            "predictor_date": "2020-06-10",
+            "predictor_year": 2020,
+            "sample_row": 611,
+            "soil_layer": 8,
+            "source_model_date": "2020-06-10",
+            "source_model_year": "2020"
+          },
+          "soil_layer": 8,
+          "soil_node_depth_cm": 103.80270481109619,
+          "upper": 0.002924462636083116,
+          "upper_at": {
+            "member_id": "g00701",
+            "meteorological_year": 2023,
+            "phase": "historical",
+            "prediction_index": 3838,
+            "predictor_date": "2023-07-08",
+            "predictor_year": 2023,
+            "sample_row": 701,
+            "soil_layer": 8,
+            "source_model_date": "2023-07-08",
+            "source_model_year": "2023"
+          }
+        },
+        {
+          "lower": 0.0006942469335229348,
+          "lower_at": {
+            "member_id": "g00516",
+            "meteorological_year": 2021,
+            "phase": "historical",
+            "prediction_index": 3139,
+            "predictor_date": "2021-08-08",
+            "predictor_year": 2021,
+            "sample_row": 516,
+            "soil_layer": 9,
+            "source_model_date": "2021-08-08",
+            "source_model_year": "2021"
+          },
+          "soil_layer": 9,
+          "soil_node_depth_cm": 172.76352643966675,
+          "upper": 0.0025097011845799854,
+          "upper_at": {
+            "member_id": "g00851",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4033,
+            "predictor_date": "2024-01-19",
+            "predictor_year": 2024,
+            "sample_row": 851,
+            "soil_layer": 9,
+            "source_model_date": "2024-01-19",
+            "source_model_year": "2024"
+          }
+        },
+        {
+          "lower": 0.0006944463549265898,
+          "lower_at": {
+            "member_id": "g00789",
+            "meteorological_year": 2021,
+            "phase": "spinup",
+            "prediction_index": 1431,
+            "predictor_date": "2016-12-03",
+            "predictor_year": 2016,
+            "sample_row": 789,
+            "soil_layer": 10,
+            "source_model_date": "0209-12-03",
+            "source_model_year": "0209"
+          },
+          "soil_layer": 10,
+          "soil_node_depth_cm": 286.4607095718384,
+          "upper": 0.0024954097265230337,
+          "upper_at": {
+            "member_id": "g00028",
+            "meteorological_year": 2021,
+            "phase": "spinup",
+            "prediction_index": 1241,
+            "predictor_date": "2016-05-27",
+            "predictor_year": 2016,
+            "sample_row": 28,
+            "soil_layer": 10,
+            "source_model_date": "0209-05-27",
+            "source_model_year": "0209"
+          }
+        }
+      ],
+      "reference_path": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/operational/attempt1/shared_reference.json",
+      "reference_sha256": "2d91304987be4b5b6d0a0c9620a939ac8d6c6986d3d7519c20f15bdb5b37447a",
+      "reference_version": "shared-minmax-v1",
+      "scheduler_stderr": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/operational/attempt1/production_62674943.err",
+      "scheduler_stdout": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/operational/attempt1/production_62674943.out",
+      "schema": {
+        "calendar": "noleap",
+        "dtype": "float64",
+        "end": "2024-12-31",
+        "phase_slices": {
+          "historical": [
+            1825,
+            4380
+          ],
+          "spinup": [
+            0,
+            1825
+          ]
+        },
+        "shape": [
+          4380,
+          10
+        ],
+        "soil_node_depth_cm": [
+          0.7100635208189487,
+          2.7924999594688416,
+          6.225857511162758,
+          11.886506527662277,
+          21.219339966773987,
+          36.60658001899719,
+          61.97584867477417,
+          103.80270481109619,
+          172.76352643966675,
+          286.4607095718384
+        ],
+        "start": "2013-01-01",
+        "variable": "lignin_mean_minmax"
+      },
+      "site": "OSBS",
+      "source_accepted_inventory_sha256": "4a9c6ac49e7ea29962573343fb278f9b9ac9c24785ab6fb6eb86224dfdb2056c",
+      "source_config_sha256": "36ae4fc26c6beed1cc2e796227003d00363520959ea12e0eb95667f74c2e048b",
+      "source_site_handoff_sha256": "55ebec6af66cb509b87d35fa9103201560295ec9cd4c2f9d5275a060c1aacdb3",
+      "submitted_script": "/pscratch/sd/t/tianyihu/efc-prediction/OSBS/06c3b_joint_normalization/operational/attempt1/joint_normalization.slurm",
+      "surface_sha256": "553e8c331d61ad58cc0491f92e3ba25ed3f397abd675f4d9f749d2c44b2b2eba"
+    },
+    {
+      "accepted_raw_attempt": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_combined/operational/attempt1",
+      "accepted_raw_index_path": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_combined/operational/attempt1/raw_result_index.json",
+      "accepted_raw_index_sha256": "8ef8b187a25f6a1ea1b5eb54195a5ebbc37c204037ef362a857c72943e3452a1",
+      "accepted_raw_site_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_combined/operational/attempt1/raw_result_summary.json",
+      "accepted_raw_site_summary_sha256": "a5bdf0790bdf61520a24ed509cd09d1338e5c72e027fe8f65d019243548507f9",
+      "attempt": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/operational/attempt1",
+      "audit_job": {
+        "elapsed": "00:01:19",
+        "exit_code": "0:0",
+        "job_id": 62672707,
+        "peak_batch_rss_kb": 4337540,
+        "state": "COMPLETED"
+      },
+      "audit_path": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/test/attempt1/accepted_raw_audit.json",
+      "audit_sha256": "3443760ba8c26d947ee6c007eb3e258a492f64f6be7255047f4fe02d76bfc4fc",
+      "control_case": "SOAP_06c2_native10x7",
+      "diagnostic_files_sha256": {
+        "boundary_changes.csv": "b344c55c517c91a2af80639cb823391edb9dc76d040ee3d536819b44db9736bd",
+        "layer_phase_summary.csv": "35e03ed591a3c138e14b394c516046294bdb12edca64b0900c9f8e8cb0547aa7",
+        "member_layer_phase.csv": "d8a61a3e20444f6fc8325dd7ff03c7e9a7cabbaff4395b7c5f9ee6e44c3e1e56",
+        "representative_monthly.csv": "afb35c4c80a901fc828c84aa15b7faac865631598e8cefdb32da2633c5ced1c8",
+        "representative_series.csv": "127144687f57553df558d909310acd7e117075f0115c04cca0dfeb56a30aefed",
+        "representative_series.png": "441830e9df758192414655b8bdd3e58869dcbfca75f0bf129fb01061f5fb6193"
+      },
+      "diagnostic_key_findings": {
+        "historical_occupied_joint_range_min": 0.9984070618241191,
+        "largest_cycle_wrap": {
+          "absolute": 0.8667921693142598,
+          "member_id": "g00101",
+          "ordinary_adjacent_absolute_q975": 0.03421082266671784,
+          "soil_layer": 8,
+          "value": -0.8667921693142598
+        },
+        "largest_historical_transition": {
+          "absolute": 0.6997386217663613,
+          "member_id": "g00791",
+          "ordinary_adjacent_absolute_q975": 0.009933532211836571,
+          "soil_layer": 3,
+          "value": -0.6997386217663613
+        },
+        "spinup_lower_bound_layers": 4,
+        "spinup_occupied_joint_range_min": 0.8937769694251587,
+        "spinup_upper_bound_layers": 0
+      },
+      "diagnostic_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/operational/attempt1/diagnostics/diagnostic_summary.json",
+      "diagnostic_summary_sha256": "8d7dd63faa632ba4637b8a6c9c4a1c66d4033b4f202411d628bc96f9c1e1149e",
+      "failures": [],
+      "git_status_porcelain_at_freeze": [
+        " M README.md",
+        " M ensemble_efc.py",
+        " M log/README.md",
+        " M tests/test_accepted_raw.py",
+        "?? elm/joint_diagnostics.py",
+        "?? elm/joint_normalization.py",
+        "?? log/06C3B_JOINT_NORMALIZATION_CLOSEOUT.md",
+        "?? slurm/joint_normalization.slurm"
+      ],
+      "members_expected": 1024,
+      "members_failed": 0,
+      "members_normalized": 1024,
+      "neon_csv_sha256": "9928bb0da616e3a69d5e567c9c404ebe98df8f60140d59484e7b19ab71b08e0a",
+      "normalization_consumer": {
+        "cftime": "1.6.5",
+        "git_head_at_run": "5f55cf627bed334e74550ee1e6664b59a2d3dac6",
+        "implementation_sha256": {
+          "elm/accepted_raw.py": "c3ba1eaec089a2c74bbe94c68ef16db1409b9d17354c0e67ad3c307bd4b56e2c",
+          "elm/campaign.py": "1c564964b224c35cb439b080d350314e84b08b862289249bab57254227380a69",
+          "elm/combined_raw.py": "a43f3ceda6afdabb8a46c159c362142e27c9e3bf5a707675019718f660f2f568",
+          "elm/joint_normalization.py": "54b73a7c4e4175f7a9e2a33e5451440a1ac5b123ef662d93a400220b4d3a9e1e",
+          "elm/normalize.py": "da4b81fbfa40cb8dc868104f1b57aff417e02515141417c4c3d8347beae50cf1",
+          "ensemble_efc.py": "591cd2c209e62557357d3f199ae049ee633a0389d861ea5556d31ec95976fa72"
+        },
+        "netCDF4": "1.7.4",
+        "numpy": "1.26.4",
+        "python": "3.11.16",
+        "python_executable": "/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python",
+        "scipy": "1.17.1",
+        "xarray": "2026.7.0"
+      },
+      "normalization_summary_path": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/operational/attempt1/normalization_summary.json",
+      "normalization_summary_sha256": "d4471fd83d53507d36d3fc6f69153d26babff45adc2f0034b6caccecd1d9f31b",
+      "normalized_file_bytes": 404050,
+      "normalized_index_path": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/operational/attempt1/result_index.json",
+      "normalized_index_sha256": "92b3173d942192a603a8db2dba43b9b720396471910a0768607f20b0a871fed3",
+      "normalized_netcdf_bytes": 413747200,
+      "production_job": {
+        "elapsed": "00:05:53",
+        "exit_code": "0:0",
+        "job_id": 62674944,
+        "peak_batch_rss_kb": 6292380,
+        "state": "COMPLETED"
+      },
+      "raw_member_sha256_count": 1024,
+      "reference_id": "SOAP-lignin-joint-06c3-v1",
+      "reference_layer_bounds": [
+        {
+          "lower": 0.0019744550646755466,
+          "lower_at": {
+            "member_id": "g00959",
+            "meteorological_year": 2022,
+            "phase": "historical",
+            "prediction_index": 3350,
+            "predictor_date": "2022-03-07",
+            "predictor_year": 2022,
+            "sample_row": 959,
+            "soil_layer": 1,
+            "source_model_date": "2022-03-07",
+            "source_model_year": "2022"
+          },
+          "soil_layer": 1,
+          "soil_node_depth_cm": 0.7100635208189487,
+          "upper": 0.0033975574754371283,
+          "upper_at": {
+            "member_id": "g00049",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4187,
+            "predictor_date": "2024-06-22",
+            "predictor_year": 2024,
+            "sample_row": 49,
+            "soil_layer": 1,
+            "source_model_date": "2024-06-22",
+            "source_model_year": "2024"
+          }
+        },
+        {
+          "lower": 0.0019698743487300916,
+          "lower_at": {
+            "member_id": "g00651",
+            "meteorological_year": 2022,
+            "phase": "historical",
+            "prediction_index": 3350,
+            "predictor_date": "2022-03-07",
+            "predictor_year": 2022,
+            "sample_row": 651,
+            "soil_layer": 2,
+            "source_model_date": "2022-03-07",
+            "source_model_year": "2022"
+          },
+          "soil_layer": 2,
+          "soil_node_depth_cm": 2.7924999594688416,
+          "upper": 0.0033698364512383277,
+          "upper_at": {
+            "member_id": "g00838",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4245,
+            "predictor_date": "2024-08-19",
+            "predictor_year": 2024,
+            "sample_row": 838,
+            "soil_layer": 2,
+            "source_model_date": "2024-08-19",
+            "source_model_year": "2024"
+          }
+        },
+        {
+          "lower": 0.0019307070301242879,
+          "lower_at": {
+            "member_id": "g00602",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 240,
+            "predictor_date": "2013-08-29",
+            "predictor_year": 2013,
+            "sample_row": 602,
+            "soil_layer": 3,
+            "source_model_date": "0206-08-29",
+            "source_model_year": "0206"
+          },
+          "soil_layer": 3,
+          "soil_node_depth_cm": 6.225857511162758,
+          "upper": 0.0032629243704748847,
+          "upper_at": {
+            "member_id": "g00119",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4189,
+            "predictor_date": "2024-06-24",
+            "predictor_year": 2024,
+            "sample_row": 119,
+            "soil_layer": 3,
+            "source_model_date": "2024-06-24",
+            "source_model_year": "2024"
+          }
+        },
+        {
+          "lower": 0.001822266280601051,
+          "lower_at": {
+            "member_id": "g00018",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4134,
+            "predictor_date": "2024-04-30",
+            "predictor_year": 2024,
+            "sample_row": 18,
+            "soil_layer": 4,
+            "source_model_date": "2024-04-30",
+            "source_model_year": "2024"
+          },
+          "soil_layer": 4,
+          "soil_node_depth_cm": 11.886506527662277,
+          "upper": 0.003262970443280218,
+          "upper_at": {
+            "member_id": "g00051",
+            "meteorological_year": 2019,
+            "phase": "historical",
+            "prediction_index": 2536,
+            "predictor_date": "2019-12-13",
+            "predictor_year": 2019,
+            "sample_row": 51,
+            "soil_layer": 4,
+            "source_model_date": "2019-12-13",
+            "source_model_year": "2019"
+          }
+        },
+        {
+          "lower": 0.001273628875557176,
+          "lower_at": {
+            "member_id": "g00794",
+            "meteorological_year": 2024,
+            "phase": "historical",
+            "prediction_index": 4037,
+            "predictor_date": "2024-01-23",
+            "predictor_year": 2024,
+            "sample_row": 794,
+            "soil_layer": 5,
+            "source_model_date": "2024-01-23",
+            "source_model_year": "2024"
+          },
+          "soil_layer": 5,
+          "soil_node_depth_cm": 21.219339966773987,
+          "upper": 0.002570604538376922,
+          "upper_at": {
+            "member_id": "g00071",
+            "meteorological_year": 2019,
+            "phase": "historical",
+            "prediction_index": 2552,
+            "predictor_date": "2019-12-29",
+            "predictor_year": 2019,
+            "sample_row": 71,
+            "soil_layer": 5,
+            "source_model_date": "2019-12-29",
+            "source_model_year": "2019"
+          }
+        },
+        {
+          "lower": 0.0011850489407445144,
+          "lower_at": {
+            "member_id": "g00113",
+            "meteorological_year": 2020,
+            "phase": "historical",
+            "prediction_index": 2744,
+            "predictor_date": "2020-07-09",
+            "predictor_year": 2020,
+            "sample_row": 113,
+            "soil_layer": 6,
+            "source_model_date": "2020-07-09",
+            "source_model_year": "2020"
+          },
+          "soil_layer": 6,
+          "soil_node_depth_cm": 36.60658001899719,
+          "upper": 0.0025146010651598398,
+          "upper_at": {
+            "member_id": "g00160",
+            "meteorological_year": 2020,
+            "phase": "historical",
+            "prediction_index": 2570,
+            "predictor_date": "2020-01-16",
+            "predictor_year": 2020,
+            "sample_row": 160,
+            "soil_layer": 6,
+            "source_model_date": "2020-01-16",
+            "source_model_year": "2020"
+          }
+        },
+        {
+          "lower": 0.0009935310903210102,
+          "lower_at": {
+            "member_id": "g00216",
+            "meteorological_year": 2020,
+            "phase": "historical",
+            "prediction_index": 2727,
+            "predictor_date": "2020-06-22",
+            "predictor_year": 2020,
+            "sample_row": 216,
+            "soil_layer": 7,
+            "source_model_date": "2020-06-22",
+            "source_model_year": "2020"
+          },
+          "soil_layer": 7,
+          "soil_node_depth_cm": 61.97584867477417,
+          "upper": 0.002510730523040432,
+          "upper_at": {
+            "member_id": "g00553",
+            "meteorological_year": 2021,
+            "phase": "historical",
+            "prediction_index": 2973,
+            "predictor_date": "2021-02-23",
+            "predictor_year": 2021,
+            "sample_row": 553,
+            "soil_layer": 7,
+            "source_model_date": "2021-02-23",
+            "source_model_year": "2021"
+          }
+        },
+        {
+          "lower": 0.0009761253445316451,
+          "lower_at": {
+            "member_id": "g00818",
+            "meteorological_year": 2019,
+            "phase": "spinup",
+            "prediction_index": 630,
+            "predictor_date": "2014-09-23",
+            "predictor_year": 2014,
+            "sample_row": 818,
+            "soil_layer": 8,
+            "source_model_date": "0207-09-23",
+            "source_model_year": "0207"
+          },
+          "soil_layer": 8,
+          "soil_node_depth_cm": 103.80270481109619,
+          "upper": 0.002511795665118501,
+          "upper_at": {
+            "member_id": "g00788",
+            "meteorological_year": 2023,
+            "phase": "historical",
+            "prediction_index": 3833,
+            "predictor_date": "2023-07-03",
+            "predictor_year": 2023,
+            "sample_row": 788,
+            "soil_layer": 8,
+            "source_model_date": "2023-07-03",
+            "source_model_year": "2023"
+          }
+        },
+        {
+          "lower": 0.000658688209061785,
+          "lower_at": {
+            "member_id": "g00160",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 310,
+            "predictor_date": "2013-11-07",
+            "predictor_year": 2013,
+            "sample_row": 160,
+            "soil_layer": 9,
+            "source_model_date": "0206-11-07",
+            "source_model_year": "0206"
+          },
+          "soil_layer": 9,
+          "soil_node_depth_cm": 172.76352643966675,
+          "upper": 0.0019116441099804873,
+          "upper_at": {
+            "member_id": "g00537",
+            "meteorological_year": 2018,
+            "phase": "historical",
+            "prediction_index": 1918,
+            "predictor_date": "2018-04-04",
+            "predictor_year": 2018,
+            "sample_row": 537,
+            "soil_layer": 9,
+            "source_model_date": "2018-04-04",
+            "source_model_year": "2018"
+          }
+        },
+        {
+          "lower": 0.0006587364911166738,
+          "lower_at": {
+            "member_id": "g00160",
+            "meteorological_year": 2018,
+            "phase": "spinup",
+            "prediction_index": 321,
+            "predictor_date": "2013-11-18",
+            "predictor_year": 2013,
+            "sample_row": 160,
+            "soil_layer": 10,
+            "source_model_date": "0206-11-18",
+            "source_model_year": "0206"
+          },
+          "soil_layer": 10,
+          "soil_node_depth_cm": 286.4607095718384,
+          "upper": 0.0019117310333898053,
+          "upper_at": {
+            "member_id": "g00607",
+            "meteorological_year": 2020,
+            "phase": "historical",
+            "prediction_index": 2658,
+            "predictor_date": "2020-04-14",
+            "predictor_year": 2020,
+            "sample_row": 607,
+            "soil_layer": 10,
+            "source_model_date": "2020-04-14",
+            "source_model_year": "2020"
+          }
+        }
+      ],
+      "reference_path": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/operational/attempt1/shared_reference.json",
+      "reference_sha256": "8d37a19e7031bd702830d11cae9a0ca80c80f3cfc1c57bb3bc5c1da5a0ccf2cc",
+      "reference_version": "shared-minmax-v1",
+      "scheduler_stderr": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/operational/attempt1/production_62674944.err",
+      "scheduler_stdout": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/operational/attempt1/production_62674944.out",
+      "schema": {
+        "calendar": "noleap",
+        "dtype": "float64",
+        "end": "2024-12-31",
+        "phase_slices": {
+          "historical": [
+            1825,
+            4380
+          ],
+          "spinup": [
+            0,
+            1825
+          ]
+        },
+        "shape": [
+          4380,
+          10
+        ],
+        "soil_node_depth_cm": [
+          0.7100635208189487,
+          2.7924999594688416,
+          6.225857511162758,
+          11.886506527662277,
+          21.219339966773987,
+          36.60658001899719,
+          61.97584867477417,
+          103.80270481109619,
+          172.76352643966675,
+          286.4607095718384
+        ],
+        "start": "2013-01-01",
+        "variable": "lignin_mean_minmax"
+      },
+      "site": "SOAP",
+      "source_accepted_inventory_sha256": "e7f21aad8d9be946c574de46e237a1e04492066a756fcf5a8cdbb5a114088a38",
+      "source_config_sha256": "1d294f9e99af0da04d13b60d1d6823ce96041e546dffab2a7511bce5baa877fe",
+      "source_site_handoff_sha256": "6affad7f7d0993dd9a6c719fd9ad3e5b9d92106b4033bc6a12c80918647c3a81",
+      "submitted_script": "/pscratch/sd/t/tianyihu/efc-prediction/SOAP/06c3b_joint_normalization/operational/attempt1/joint_normalization.slurm",
+      "surface_sha256": "4d7babb06dfd06c2e7c0893288a35268d000a951ca0b5ba743d4fbfe62634b4b"
+    }
+  ],
+  "source_immutability": {
+    "accepted_raw_attempts_have_no_joint_reference_or_normalized_dir": true,
+    "accepted_raw_indexes_and_summaries_unchanged": true,
+    "campaign_repository_clean": true,
+    "native_payload_bulk_rehash": "not repeated; accepted 06C2 audits and handoff remain authority"
+  },
+  "spinup_layer_days": 74752000,
+  "status": "technical_acceptance_met_owner_review_pending",
+  "tests": {
+    "git_diff_check": "passed",
+    "legacy_historical_saved_fixture": {
+      "attempt": "/pscratch/sd/t/tianyihu/efc-prediction/ABBY/ABBY_ppe2_lignin_ensemble/operational/attempt1",
+      "command": "python tests/check_legacy_normalization_fixture.py /pscratch/sd/t/tianyihu/efc-prediction/ABBY/ABBY_ppe2_lignin_ensemble/operational/attempt1",
+      "date_label_agreement": true,
+      "days": 2190,
+      "layers": 10,
+      "maximum_absolute_discrepancy": 0.0,
+      "member_id": "g00001",
+      "normalized_calendar": "noleap",
+      "normalized_sha256": "9a275cc9b8d3e26d03bc50207412b6642a60c517e1ed49a1f7a822a5d29872bc",
+      "raw_calendar": "proleptic_gregorian",
+      "raw_sha256": "2865506d624bb4c87f5d810ab768cfafb113b4b6b1ec13db7f2fe211db4c69e0",
+      "reference_sha256": "5826fff87e87956ee842a0bebbfbeb6e9344bfb7e4d47d9f919ef95e5524341e"
+    },
+    "scheduler_free_unittest": "30/30 passed",
+    "slurm_bash_n": "passed"
+  }
+}

@@ -438,7 +438,9 @@ def diagnostics(campaign: Campaign, attempt: Path) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument('command', choices=['inventory', 'raw', 'freeze', 'normalize', 'index', 'index-raw', 'diagnostics'])
+    p.add_argument('command', choices=['inventory', 'raw', 'freeze', 'normalize', 'index', 'index-raw', 'diagnostics',
+                                       'freeze-combined', 'normalize-combined', 'index-combined',
+                                       'diagnostics-combined'])
     p.add_argument('--campaign', type=Path, required=True, help='campaign JSON; relative paths resolve beside it')
     p.add_argument('--attempt', type=Path, required=True)
     p.add_argument('--members', default='all', help='all or comma-separated original IDs, in execution order')
@@ -447,12 +449,38 @@ def main() -> None:
     p.add_argument('--jobs', type=int, default=1, help='Joblib bootstrap workers per raw member')
     p.add_argument('--mode', choices=('test', 'operational'), default='test',
                    help='engine execution label for raw jobs (default: test)')
+    p.add_argument('--accepted-raw-summary', type=Path,
+                   help='exact committed 06C3-B raw closeout summary (combined normalization only)')
+    p.add_argument('--raw-index', type=Path,
+                   help='accepted site raw_result_index.json (combined normalization only)')
     a = p.parse_args()
     if a.jobs < 1:
         p.error('--jobs must be positive')
     campaign = load_campaign(a.campaign)
     members = campaign.select(a.members, a.member_index)
     attempt = a.attempt.expanduser().resolve()
+    if a.command in ('freeze-combined', 'normalize-combined', 'index-combined', 'diagnostics-combined'):
+        if campaign.handoff is None or a.accepted_raw_summary is None or a.raw_index is None:
+            p.error('combined normalization requires two-segment campaign, --accepted-raw-summary and --raw-index')
+        from elm.accepted_raw import load_accepted_raw
+        from elm.joint_normalization import (freeze_reference, load_reference, normalize_one,
+                                             result_index as combined_index)
+        population = load_accepted_raw(campaign, a.accepted_raw_summary, a.raw_index)
+        if (attempt == ROOT or ROOT in attempt.parents or attempt == population.raw_attempt or
+            population.raw_attempt in attempt.parents):
+            p.error('combined normalization attempt must be outside repository and accepted raw attempt')
+        if a.command in ('freeze-combined', 'index-combined', 'diagnostics-combined') and members != campaign.ids:
+            p.error(f'{a.command} requires the complete ordered accepted population')
+        if a.command == 'freeze-combined': freeze_reference(population, attempt)
+        elif a.command == 'index-combined': combined_index(population, attempt)
+        elif a.command == 'diagnostics-combined':
+            from elm.joint_diagnostics import diagnose
+            diagnose(population, attempt)
+        else:
+            reference_pair = load_reference(population, attempt)
+            for m in members: normalize_one(population, attempt, m,
+                                            reference_pair=reference_pair)
+        return
     if a.command == 'inventory': inventory(campaign, attempt, members)
     elif a.command == 'raw':
         for m in members: raw_one(campaign, attempt, m, a.jobs, a.mode)

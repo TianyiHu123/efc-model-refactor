@@ -13,6 +13,7 @@ the current usage guide ([README.md](../README.md)), current-state pointer
 | Ensemble configuration correction | [ENSEMBLE_CONFIG_CLOSEOUT.md](ENSEMBLE_CONFIG_CLOSEOUT.md) | — |
 | Phase 06C3-B combined raw lignin | [06C3B_RAW_CLOSEOUT.md](06C3B_RAW_CLOSEOUT.md) | [06C3B_RAW_SUMMARY.json](06C3B_RAW_SUMMARY.json) |
 | Phase 06C3-B accepted-raw producer identity correction | [06C3B_RAW_IDENTITY_CORRECTION.md](06C3B_RAW_IDENTITY_CORRECTION.md) | Attempt-local accepted-raw audit |
+| Phase 06C3-B four-site joint normalization | [06C3B_JOINT_NORMALIZATION_CLOSEOUT.md](06C3B_JOINT_NORMALIZATION_CLOSEOUT.md) | [06C3B_JOINT_NORMALIZATION_SUMMARY.json](06C3B_JOINT_NORMALIZATION_SUMMARY.json) |
 
 Earlier session handoff notes are preserved in
 [HANDOFF_HISTORY.md](HANDOFF_HISTORY.md).

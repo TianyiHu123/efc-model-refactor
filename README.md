@@ -20,7 +20,8 @@ retained in `clm_ref/` **for reference only** and is not maintained.
 | Plotting (`elm/plotting.py`) | **Done** (10 active layers; reviewed + smoke-tested) |
 | Scalar comparison (`elm/compare_scalars.py`) | **Done** (EFC-lignin vs T/W_SCALAR; verified on ABBY) |
 | Operational Slurm run (`slurm/run_efc_single_case.slurm`) | **Verified** (ABBY) |
-| Phase 06C3-B combined raw lignin | **Verified** (4,096/4,096 original members; joint normalization pending) |
+| Phase 06C3-B combined raw lignin | **Verified** (4,096/4,096 original members) |
+| Phase 06C3-B joint normalization | **Verified** (four frozen references; 4,096/4,096 combined normalized members; owner review next) |
 | Model artifacts (`model_artifacts/cumulative70_bootstrap500/`) | **Ready** (8 bundles + manifest) |
 | CLM reference code (`clm_ref/`) | **Frozen** — do not edit |
 
@@ -970,3 +971,106 @@ Use a fresh attempt for a new audit: the output is
 `accepted_raw_audit.json`. Active `raw` and `index-raw` commands continue to
 check their own attempt against the executing code; this read-only consumer
 does not loosen those checks or repair accepted raw records.
+
+## 16. Joint normalization of reviewed two-segment raw lignin
+
+The explicit `freeze-combined`, `normalize-combined`, `index-combined`, and
+`diagnostics-combined` commands consume the accepted raw summary/index and
+06C3-A handoff. They do not call the RF predictor. The old historical-only
+`freeze`, `normalize`, `index`, and `diagnostics` commands retain their old
+behavior. Combined commands reject an output attempt inside the repository
+or accepted raw attempt.
+
+Use a new site-scoped attempt under
+`/pscratch/sd/t/tianyihu/efc-prediction/$SITE/06c3b_joint_normalization/{test|operational}/attemptN`.
+Copy `slurm/joint_normalization.slurm` into that attempt; its `EFC_COMMAND`
+values are `pilot`, `production`, `freeze`, `normalize`, `index`, and
+`diagnostics`. `production` runs the four normalization stages sequentially
+inside one compute-node job and stops at the first failed stage.
+Submit from a Perlmutter CPU allocation or with `sbatch`, keeping the exact
+script and scheduler logs in the attempt. The commands below show the
+underlying CLI for ABBY; repeat with each site's own campaign and raw index.
+
+The measured ABBY pilot completed in 2:08 with 3.6 GB peak batch RSS. This
+shared-QOS submission requests 2 CPUs, 8 GB and 90 minutes for one site;
+run it separately for ABBY, JERC, OSBS and SOAP after verifying each complete
+raw audit. The `production` command performs reference freeze, all-member
+normalization, independent index validation and diagnostics in that order.
+
+```bash
+EFC_REPO=/pscratch/sd/t/tianyihu/efc-model-refactor
+EFC_PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
+SITE=ABBY
+EFC_ATTEMPT=/pscratch/sd/t/tianyihu/efc-prediction/$SITE/06c3b_joint_normalization/operational/attempt1
+EFC_CAMPAIGN="$EFC_REPO/examples/06c3b_${SITE}.json"
+EFC_ACCEPTED_RAW_SUMMARY="$EFC_REPO/log/06C3B_RAW_SUMMARY.json"
+EFC_RAW_INDEX=/pscratch/sd/t/tianyihu/efc-prediction/$SITE/06c3b_combined/operational/attempt1/raw_result_index.json
+EFC_COMMAND=production
+test ! -e "$EFC_ATTEMPT"  # use the next free attempt number
+mkdir -p "$EFC_ATTEMPT"
+cp "$EFC_REPO/slurm/joint_normalization.slurm" "$EFC_ATTEMPT/"
+export EFC_REPO EFC_PYTHON EFC_CAMPAIGN EFC_ACCEPTED_RAW_SUMMARY
+export EFC_RAW_INDEX EFC_ATTEMPT EFC_COMMAND
+sbatch --account=m4803 --constraint=cpu --qos=shared --nodes=1 \
+  --ntasks=1 --cpus-per-task=2 --mem=8G --time=01:30:00 \
+  --job-name="norm_${SITE}_joint" \
+  --output="$EFC_ATTEMPT/production_%j.out" \
+  --error="$EFC_ATTEMPT/production_%j.err" \
+  --export=ALL,EFC_REPO,EFC_PYTHON,EFC_CAMPAIGN,EFC_ACCEPTED_RAW_SUMMARY,EFC_RAW_INDEX,EFC_ATTEMPT,EFC_COMMAND \
+  "$EFC_ATTEMPT/joint_normalization.slurm"
+```
+
+```bash
+EFC_REPO=/pscratch/sd/t/tianyihu/efc-model-refactor
+EFC_PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
+SITE=ABBY
+EFC_ATTEMPT=/pscratch/sd/t/tianyihu/efc-prediction/$SITE/06c3b_joint_normalization/operational/attempt1
+EFC_CAMPAIGN="$EFC_REPO/examples/06c3b_${SITE}.json"
+EFC_ACCEPTED_RAW_SUMMARY="$EFC_REPO/log/06C3B_RAW_SUMMARY.json"
+EFC_RAW_INDEX=/pscratch/sd/t/tianyihu/efc-prediction/$SITE/06c3b_combined/operational/attempt1/raw_result_index.json
+mkdir -p "$EFC_ATTEMPT"  # use the next unused attempt number
+cp "$EFC_REPO/slurm/joint_normalization.slurm" "$EFC_ATTEMPT/"
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" freeze-combined \
+  --campaign "$EFC_CAMPAIGN" --accepted-raw-summary "$EFC_ACCEPTED_RAW_SUMMARY" \
+  --raw-index "$EFC_RAW_INDEX" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" normalize-combined \
+  --campaign "$EFC_CAMPAIGN" --accepted-raw-summary "$EFC_ACCEPTED_RAW_SUMMARY" \
+  --raw-index "$EFC_RAW_INDEX" --attempt "$EFC_ATTEMPT" --members all
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" index-combined \
+  --campaign "$EFC_CAMPAIGN" --accepted-raw-summary "$EFC_ACCEPTED_RAW_SUMMARY" \
+  --raw-index "$EFC_RAW_INDEX" --attempt "$EFC_ATTEMPT"
+"$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" diagnostics-combined \
+  --campaign "$EFC_CAMPAIGN" --accepted-raw-summary "$EFC_ACCEPTED_RAW_SUMMARY" \
+  --raw-index "$EFC_RAW_INDEX" --attempt "$EFC_ATTEMPT"
+```
+
+The freeze reads and validates the **complete 1,024-member site population**
+before atomically publishing `shared_reference.json`. Its ten strictly
+positive float64 ranges use each raw `lignin_mean` day across both phases.
+`normalize-combined` writes `normalized/{member_id}/lignin.nc` and a sibling
+completion record. `--members g00001,g00513` or zero-based `--member-index`
+selects bounded pilot/recovery members; only `all` is allowed for the freeze,
+independent complete index, or diagnostics. The complete index reopens every
+raw and normalized file, validates exact arithmetic, CF noleap dates,
+geometry, identities and SHA-256, then checks that each site/layer attains
+exact 0 and 1. It writes `result_index.json` and `normalization_summary.json`.
+The diagnostics command uses those saved products and writes detailed
+phase/layer/member/boundary tables and representative curves under
+`diagnostics/`.
+
+A completed member can be reused only when its unchanged raw/reference/code
+identity, completion checksum, decoded schema and elementwise arithmetic all
+pass. A failed member with no published NetCDF can be retried after checking
+its failure log and unchanged identity. A changed or corrupt published file,
+completion, or reference requires an isolated new attempt and review; never
+edit the accepted raw attempt or overwrite a differing frozen reference.
+Normalization uses the combined 2013–2024 predictor axis: the 2013–2017
+labels are synthetic dates for native spinup years 0206–0210, and 2018–2024
+are actual historical model dates. The normalized file remains combined;
+its `[0:1825]` and `[1825:4380]` slices are for a later campaign work
+package. No 50-year repetition or ELM forcing file is made here.
+
+See the [joint-normalization closeout](log/06C3B_JOINT_NORMALIZATION_CLOSEOUT.md)
+and its [machine summary](log/06C3B_JOINT_NORMALIZATION_SUMMARY.json)
+for actual reference/index checksums, job IDs, diagnostics and the campaign
+handoff contract.
