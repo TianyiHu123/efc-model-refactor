@@ -859,8 +859,11 @@ members in an unchanged attempt, resubmit only their zero-based ordinals;
 completed members skip only after identity, SHA-256 and actual raw schema
 validation all pass. Changed inputs or code require a fresh attempt.
 
-After all array tasks complete, validate the whole site and create its
-raw-only index:
+After all raw workers complete, validate the whole site and create its
+raw-only index on a compute node (the check reads every raw NetCDF). Copy
+`slurm/validate_06c3b_raw.slurm` into the attempt folder and submit it with
+`EFC_REPO`, `EFC_PYTHON`, `EFC_CAMPAIGN`, and `EFC_ATTEMPT` exported. It runs
+this exact CLI:
 
 ```bash
 "$EFC_PYTHON" "$EFC_REPO/ensemble_efc.py" index-raw \
@@ -875,3 +878,55 @@ decoded CF noleap dates, source depths, phase slices and planned reference
 metadata. It has no normalized variable or frozen reference checksum. The
 old `slurm/submit_ensemble_example.sh` includes freeze/normalize jobs and must
 not be used for this raw-only phase.
+
+### GNU Parallel on one allocated CPU node
+
+For many independent raw members, NERSC's [GNU Parallel guidance](https://docs.nersc.gov/jobs/workflow/gnuparallel/)
+recommends grouping tasks inside a compute-node allocation. Use one immutable
+text file of **zero-based inventory ordinals**, one integer per line, for each
+site and attempt. Never let an array job and GNU Parallel own the same ordinal
+at the same time: cancel only pending array tasks, allow running tasks to
+finish, and verify the array has drained before launching an overlapping list.
+The raw worker revalidates completed files and skips them only when their
+completion identity, SHA-256, and decoded raw product all agree.
+
+The following is a full-node, raw-only example. Adjust `EFC_PARALLEL_JOBS`
+after a compute-node pilot; each member still uses two RF bootstrap workers.
+The Slurm script, worker copy, task file, joblog, and scheduler logs live in
+the same site attempt as its raw files. `regular` is the public QOS name on
+Perlmutter. A partial-node request should use `shared` instead.
+
+```bash
+EFC_REPO=/pscratch/sd/t/tianyihu/efc-model-refactor
+EFC_PYTHON=/global/common/software/m4803/conda/envs/OLMT_pm_TianyiPY311/bin/python
+SITE=ABBY
+EFC_CAMPAIGN="$EFC_REPO/examples/06c3b_${SITE}.json"
+EFC_ATTEMPT=/pscratch/sd/t/tianyihu/efc-prediction/$SITE/06c3b_combined/operational/attempt1
+EFC_TASK_FILE="$EFC_ATTEMPT/parallel_ordinals.txt"
+EFC_JOBLOG="$EFC_ATTEMPT/parallel_joblog.tsv"
+EFC_PARALLEL_JOBS=64
+EFC_JOBS=2
+EFC_COMMAND=raw
+seq 0 1023 > "$EFC_TASK_FILE"  # only after no other worker owns these ordinals
+cp "$EFC_REPO/slurm/parallel_06c3b_raw.slurm" \
+   "$EFC_REPO/slurm/parallel_06c3b_worker.sh" "$EFC_ATTEMPT/"
+chmod +x "$EFC_ATTEMPT/parallel_06c3b_raw.slurm" \
+         "$EFC_ATTEMPT/parallel_06c3b_worker.sh"
+export EFC_REPO EFC_PYTHON EFC_CAMPAIGN EFC_ATTEMPT EFC_TASK_FILE
+export EFC_JOBLOG EFC_PARALLEL_JOBS EFC_JOBS EFC_COMMAND
+sbatch --account=m4803 --qos=regular --constraint=cpu --nodes=1 \
+  --ntasks=1 --cpus-per-task=256 --mem=0 --time=04:00:00 \
+  --job-name=efc06c3b_raw_parallel \
+  --output="$EFC_ATTEMPT/parallel_%j.out" \
+  --error="$EFC_ATTEMPT/parallel_%j.err" \
+  --export=ALL,EFC_REPO,EFC_PYTHON,EFC_CAMPAIGN,EFC_ATTEMPT,EFC_TASK_FILE,EFC_JOBLOG,EFC_PARALLEL_JOBS,EFC_JOBS,EFC_COMMAND \
+  "$EFC_ATTEMPT/parallel_06c3b_raw.slurm"
+```
+
+GNU Parallel's joblog records every ordinal and exit code. A failed job has a
+nonzero exit status; `--resume-failed` retries failed or unfinished rows only
+when rerun with the same task file, command, and joblog, with no concurrent
+writer to that joblog. Alternatively, create a new immutable list of missing
+ordinals after verifying all prior workers have stopped. Then run `index-raw`
+to independently validate the complete population. This workflow writes no
+reference or normalized product.

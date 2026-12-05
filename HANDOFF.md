@@ -1,5 +1,24 @@
 # HANDOFF — current state pointer
 
+_Updated 2026-12-05: Phase 06C3-B raw-only combined predictor mode complete
+for technical review._ The local implementation commit
+`e05aca349428582e3016a314726a9c0dc882a5a3` adds the accepted 06C3-A
+two-segment handoff adapter, physical-bounds reader, CF noleap raw product,
+strict validator, and raw-only index while preserving historical-only mode.
+Four corrected one-member pilots, the bounded legacy ABBY regression, the
+independent ABBY spinup/historical comparison, and 14 scheduler-free tests
+passed. After a validated 16-member GNU Parallel pilot, pending shared-array
+tasks were migrated to four full-node, site-scoped raw-only jobs (ABBY
+62605319, JERC 62605321, OSBS 62605326, SOAP 62605328). All jobs and their
+dependent raw-index jobs completed 0:0. The four indices independently
+validated **4,096/4,096** raw files and completion identities with zero
+failures, exact noleap dates, ten active layers, and the full five-statistic
+schema. No normalized product or frozen joint reference was created. See
+`06C3B_RAW_CLOSEOUT.md` and `06C3B_RAW_SUMMARY.json` for paths, hashes,
+scheduler evidence and phase ranges. Next: owner review of the raw products;
+joint-reference freezing/normalization requires a separately authorized work
+package. Do not begin 06C3-C, 06C4, or 06D here.
+
 _Updated 2026-11-30: configuration-driven ensemble correction._ The active
 ensemble CLI now requires `--campaign` JSON with one ordered member inventory,
 configured dates/layers/identities, and an explicit `--attempt`. Generic
